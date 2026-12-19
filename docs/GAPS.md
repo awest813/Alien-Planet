@@ -21,6 +21,17 @@ the hardest start (see below); marriages rarely end.
 
 ## Closed in this pass
 
+- **Freezing with no warning** (from 100 playtests on mixed lands, 16 days, and ten 120-day colonies: no crashes or
+  broken invariants; the colonies lost were all to hypothermia, and the balance runs on XL, desert and a Harsh
+  island lost none to it that they weren't told of):
+  - A spring cold snap (from day 3) with nowhere warm to go was only "keep colonists warm indoors": now, as winter's
+    warning says, there's nowhere warm, and the campfire is a click away.
+  - Clothes falling apart were a single line in the log, and a colony gone naked by its fourth winter froze to the
+    last colonist beside its fires. Anyone with nothing to wear is now an alert in the cold or with winter near,
+    with the next step to clothes (Tailoring, a crafting bench, or Production).
+  - `scripts/balance.ts` takes `days=` and `seeds=` as its usage line says (they were read only as the first two
+    bare numbers, and named they ran no colonies at all).
+
 - **Sports, music, settings, farming and raids** (an independent audit of each, every finding checked by running
   it; then 48-colony harness runs before and after):
   - **Farming:** crops were sown on a mild afternoon and killed by the night's frost: in a cold snap (more than

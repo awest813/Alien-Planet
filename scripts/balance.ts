@@ -55,8 +55,11 @@ import { Designation, GROW_ZONE, STOCKPILE_ZONE, isStockpileZone } from '../src/
 import { serialize } from '../src/sim/serialize';
 import { writeFileSync } from 'node:fs';
 
-const days = Number(process.argv[2] ?? 20);
-const seeds = Number(process.argv[3] ?? 8);
+// Days and seeds as the first two arguments ("48 6"), or named anywhere ("days=48 seeds=6"), as the usage says.
+const named = (name: string) => process.argv.findLast((a) => a.startsWith(`${name}=`))?.slice(name.length + 1);
+const positional = (i: number) => (/^\d+$/.test(process.argv[i] ?? '') ? process.argv[i] : undefined);
+const days = Number(named('days') ?? positional(2) ?? 20);
+const seeds = Number(named('seeds') ?? positional(3) ?? 8);
 const passive = process.argv.includes('passive');
 // "defend" fights from cover: a ring of sandbags round the hut once fortifications are known, and in a
 // raid colonists hold just inside it on the side facing the raiders instead of advancing.

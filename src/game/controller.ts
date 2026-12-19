@@ -2,7 +2,7 @@ import { inAbout } from '../sim/arrivals';
 import { TRANSMIT_HOURS, beaconTile } from '../sim/beacon';
 import { Creature, Musician, SoundScene, Struck, Talker, WorkSound, Worker, sound } from './audio';
 import { isInstrument } from './music';
-import { impressivenessLabel } from '../sim/climate';
+import { COMFORT_MIN, impressivenessLabel } from '../sim/climate';
 import {
   BenchType,
   FACTIONS,
@@ -3551,7 +3551,8 @@ export class GameController {
         const room = sim.roomAt(i);
         return !!room && room.enclosed;
       });
-    if (!warmRoom && sim.living().length > 0 && (sim.season === 'Winter' || (untilWinter > 0 && untilWinter <= 6))) {
+    const shelterless = !warmRoom && sim.living().length > 0;
+    if (shelterless && (sim.season === 'Winter' || (untilWinter > 0 && untilWinter <= 6))) {
       alerts.push({
         text:
           sim.season === 'Winter'
@@ -3595,10 +3596,19 @@ export class GameController {
     if (coldSnapOn(sim)) {
       // (How long, as the heat wave says.)
       const hours = Math.max(1, Math.ceil(((sim.story.coldSnapUntil ?? 0) - sim.tick) / TICKS_PER_HOUR));
-      alerts.push({
-        text: `Cold snap for ${hours} more ${hours === 1 ? 'hour' : 'hours'}: keep colonists warm indoors`,
-        tone: 'warn',
-      });
+      const forHours = `Cold snap for ${hours} more ${hours === 1 ? 'hour' : 'hours'}`;
+      // With nowhere warm, a spring or early autumn snap freezes a colony in a night, and "keep them indoors" said
+      // nothing of there being no indoors: the same plain word as winter's. (In or near winter, that one says it.)
+      const winterSaysIt = sim.season === 'Winter' || (untilWinter > 0 && untilWinter <= 6);
+      alerts.push(
+        shelterless && !winterSaysIt
+          ? {
+              text: `${forHours} and nowhere warm to shelter: build an enclosed room with a campfire before the colonists freeze`,
+              tone: 'danger',
+              tool: 'campfire',
+            }
+          : { text: `${forHours}: keep colonists warm indoors`, tone: 'warn' },
+      );
     }
     if (heatWaveOn(sim)) {
       const hours = Math.ceil(((sim.story.heatWaveUntil ?? 0) - sim.tick) / TICKS_PER_HOUR);
@@ -3698,6 +3708,39 @@ export class GameController {
         text: `It's ${Math.round(sim.temperatureAt(coldInside[0].tile))}°C in the ${room?.role.toLowerCase() ?? 'room'} and colonists are getting dangerously cold: add a campfire or a hearth, or make parkas`,
         tone: 'danger',
         colonist: coldInside[0].id,
+      });
+    }
+    // Clothes wear out and fall apart: once, in the log ("Bryn's tunic fell apart"), and then nothing. A colony gone
+    // naked by its fourth winter froze to the last colonist beside its fires. Said while it matters: in the cold, or
+    // with winter close (in a summer heat, nothing to wear is no hardship).
+    const naked = sim.living().filter((c) => !c.apparel);
+    if (
+      naked.length > 0 &&
+      (sim.season === 'Winter' || (untilWinter > 0 && untilWinter <= 6) || sim.outdoorTemperature() < COMFORT_MIN)
+    ) {
+      const who =
+        naked.length === 1
+          ? `${naked[0].name} has`
+          : naked.length === 2
+            ? `${naked[0].name} and ${naked[1].name} have`
+            : `${naked[0].name} and ${naked.length - 1} others have`;
+      const tailoring = sim.isResearched('tailoring');
+      const bench = sim.countBuilt((f) => featureDef(f).workbench === 'crafting') > 0;
+      alerts.push({
+        text: `${who} nothing to wear against the cold: ${
+          !tailoring
+            ? 'research Tailoring to make tunics and parkas'
+            : !bench
+              ? 'build a crafting bench to make tunics and parkas'
+              : 'make tunics or parkas (Production)'
+        }`,
+        tone: 'danger',
+        colonist: naked[0].id,
+        ...(!tailoring
+          ? { screen: 'research' as const }
+          : !bench
+            ? { tool: 'craftingBench' }
+            : { screen: 'production' as const }),
       });
     }
     // The hungry, and the unhappy, each said once for all of them (one line each, "Pell is starving", "Wren is
