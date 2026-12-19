@@ -748,9 +748,13 @@ export function ProductionScreen({ onClose }: { onClose: () => void }) {
   );
 }
 
+const pickDay = (s: UiState) => s.day;
+
 export function HelpScreen({ onClose }: { onClose: () => void }) {
-  // (A welcome the first time; after that, the How to play it's opened as. Read once, as it opens.)
-  const [welcomed] = useState(() => helpSeen());
+  // (A welcome the first time; after that, the How to play it's opened as. Read once, as it opens.) Only on a colony's
+  // first day: on a new browser, a colony loaded at day 41 was welcomed and told how to get through its first night.
+  const firstDay = useUi(pickDay) <= 1;
+  const [welcomed] = useState(() => helpSeen() || !firstDay);
   return (
     <Modal title={welcomed ? 'How to play' : 'Welcome to Colony Alpha'} onClose={onClose}>
       <p>
@@ -773,10 +777,12 @@ export function HelpScreen({ onClose }: { onClose: () => void }) {
           about.
         </li>
       </ol>
-      <p className="muted">
-        First night: walls, a door and a bed for everyone before 22:00. The timber salvaged from your landing is a
-        start; a small hut (5×5) is plenty. The clock waits until you start it{TOUCH ? '' : ' (Space)'}.
-      </p>
+      {firstDay && (
+        <p className="muted">
+          First night: walls, a door and a bed for everyone before 22:00. The timber salvaged from your landing is a
+          start; a small hut (5×5) is plenty. The clock waits until you start it{TOUCH ? '' : ' (Space)'}.
+        </p>
+      )}
       <details>
         <summary>Controls</summary>
         {TOUCH ? (
