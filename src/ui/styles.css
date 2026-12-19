@@ -1401,11 +1401,6 @@ button.brush.active {
     grid-template-columns: minmax(0, 260px) 1fr minmax(0, 240px);
   }
 
-  /* Keep food and power; the other item counts are under "All items". */
-  .tb-resources .res:not(.power):not(.food) {
-    display: none;
-  }
-
   /* Tool buttons drop their key badges to fit; the hint line still says what each tool does. */
   .arch-tools kbd {
     display: none;
@@ -1418,6 +1413,21 @@ button.brush.active {
   .arch-tools button {
     padding: 3px 7px;
     font-size: 12px;
+  }
+}
+
+/* Under 1100px the top bar takes two rows (the clock and counts, then the screens): room for the item counts, which
+   were all hidden here (only food showed, and half a row stood empty). Just above a phone's width, two of them, or
+   the first row wrapped onto a third; within a few pixels of it, one. */
+@media (min-width: 721px) and (max-width: 840px) {
+  .tb-resources > .res-item:nth-child(n + 3 of .res-item) {
+    display: none;
+  }
+}
+
+@media (min-width: 721px) and (max-width: 735px) {
+  .tb-resources > .res-item:nth-child(n + 2 of .res-item) {
+    display: none;
   }
 }
 
