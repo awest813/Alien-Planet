@@ -111,7 +111,8 @@ function NewColonyForm({
             aria-pressed={mapSize === m.size}
             onClick={() => setMapSize(m.size)}
           >
-            <b>{m.label} map</b>
+            {/* Just the size: the heading says "Map size", and five across leave no room for "Medium map". */}
+            <b>{m.label}</b>
             <span>{m.description}</span>
           </button>
         ))}

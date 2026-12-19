@@ -1288,6 +1288,15 @@ button.brush.active {
   grid-template-columns: repeat(5, 1fr);
 }
 
+/* Five across: the name on one line, the description a touch tighter so the cards aren't a tall column of words. */
+.difficulties.five b {
+  white-space: nowrap;
+}
+
+.difficulties.five button {
+  padding: 6px;
+}
+
 /* The chosen option's description, under its group: only on a phone, where the cards show just their names. */
 .choice-note {
   display: none;
