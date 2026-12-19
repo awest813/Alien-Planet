@@ -122,6 +122,15 @@ describe('alerts', () => {
     expect(nothingToWear()?.colonist).toBe(bare.id);
   });
 
+  it('say nothing once everyone is dead', () => {
+    const { sim } = colony('2');
+    expect(texts().length).toBeGreaterThan(0);
+    for (const c of sim.living()) {
+      c.health.dead = true;
+    }
+    expect(texts()).toEqual([]);
+  });
+
   it('warn plainly when winter is coming and there is nowhere warm', () => {
     const { sim, w, x, y } = colony('2');
     // A few days before winter.

@@ -3244,6 +3244,11 @@ export class GameController {
     const sim = this.sim;
     const w = sim.world;
     const alerts: Alert[] = [];
+    // Nobody left, at home or away: nothing to ask of anyone. (Behind the fallen colony's summary, it still said to
+    // pick a research project, build a stockpile out by the far items and weave cloth for the blueprints.)
+    if (sim.headcount() === 0) {
+      return alerts;
+    }
     const raiders = sim.enemies.filter((e) => !e.fleeing).length;
     // The signal beacon and its ship.
     const beacon = beaconTile(sim);
