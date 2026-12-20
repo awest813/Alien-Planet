@@ -1028,7 +1028,8 @@ export function TradeScreen({ onClose }: { onClose: () => void }) {
                 <td>
                   {line.name}
                   <div className="muted small">
-                    {line.count} · {priceLabel(line)} silver each
+                    {/* (A bare "37 ·" said nothing of what the 37 were.) */}
+                    {line.count} {side === 'buy' ? 'for sale' : 'stored'} · {priceLabel(line)} silver each
                     {/* What the picked come to (stacks of different condition fetch different prices). */}
                     {(picked[line.item] ?? 0) > 0 &&
                       ` · ${picked[line.item]} for ${Math.round(
@@ -1084,7 +1085,14 @@ export function TradeScreen({ onClose }: { onClose: () => void }) {
       footer={
         <>
           <span>
-            {balance > 0 ? `You pay ${balance} silver` : balance < 0 ? `You receive ${-balance} silver` : 'Even trade'}
+            {/* (Nothing picked yet: "Even trade" read as if a deal were lined up.) */}
+            {cost === 0 && income === 0
+              ? 'Pick what to buy or sell'
+              : balance > 0
+                ? `You pay ${balance} silver`
+                : balance < 0
+                  ? `You receive ${-balance} silver`
+                  : 'Even trade'}
             {goodwill > 0 && <span className="muted"> · goodwill +{goodwill}</span>}
           </span>
           {problem && <span className="tag warn">{problem}</span>}
