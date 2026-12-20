@@ -1600,6 +1600,12 @@ button.link:focus-visible {
   }
 }
 
+/* The same by the interface's own height, at Large or Huge (see App: the media query sees the window's). */
+.ui.short .minimap canvas {
+  width: 104px;
+  height: 104px;
+}
+
 .minimap-head {
   display: flex;
   align-items: center;
@@ -1622,6 +1628,11 @@ button.link:focus-visible {
   .minimap-toggle {
     display: none;
   }
+}
+
+.ui.cramped .minimap,
+.ui.cramped .minimap-toggle {
+  display: none;
 }
 
 @media (max-width: 560px) {

@@ -208,6 +208,11 @@ export function App() {
 
   // Interface size: scale everything from the top-left corner and give it the room to fill.
   const scale = state.uiScale;
+  // The height the interface really has, scaled: the stylesheet's short-screen rules go by the window's, so at Huge
+  // on a 1280×800 laptop (615 high, as a Chromebook's 125%) the minimap kept its full size and the goals panel above
+  // it showed one alert and half a line of the next goal. These say it in the window's stead.
+  const height = useWindowHeight() / scale;
+  const fit = height <= 480 ? ' cramped short' : height <= 700 ? ' short' : '';
   const scaled =
     scale === 1
       ? undefined
@@ -223,7 +228,7 @@ export function App() {
         } as CSSProperties);
 
   return (
-    <div className={scaled ? 'ui scaled' : 'ui'} style={scaled}>
+    <div className={(scaled ? 'ui scaled' : 'ui') + fit} style={scaled}>
       {onTitle ? (
         <>
           <TitleScreen actions={actions} />
@@ -266,4 +271,14 @@ export function App() {
       {screen === 'help' && <HelpScreen onClose={close} />}
     </div>
   );
+}
+
+function useWindowHeight(): number {
+  const [height, setHeight] = useState(() => window.innerHeight);
+  useEffect(() => {
+    const onResize = () => setHeight(window.innerHeight);
+    window.addEventListener('resize', onResize);
+    return () => window.removeEventListener('resize', onResize);
+  }, []);
+  return height;
 }
