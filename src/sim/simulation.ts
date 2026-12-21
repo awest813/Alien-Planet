@@ -111,6 +111,7 @@ import { ResearchState, freshResearch, isAvailable, isResearched, researchCost }
 import { DAYS_PER_YEAR, Season, daysUntilWinter, seasonDay, seasonOf, yearOf } from './seasons';
 import { emptyXp, learn, rollPassions, rustSkills, skillFactor } from './skills';
 import { PassRegions, Rooms, computePassRegions, computeRooms } from './regions';
+import { FAVOURITE_GAIN, FAVOURITE_PULL, favouritePastime } from './pastimes';
 import { Rng, hash2 } from './rng';
 import { Caravan, sellArt, updateCaravan } from './trade';
 import { updateAlliances, updateVisitors, worldAction } from './alliances';
@@ -297,6 +298,11 @@ const CONCERT_LEAVES = new Set<string>([
   'clean',
 ]);
 const CONCERT_UNTIL = 22;
+// With no show for this long, someone who can give one leans this much more towards the stage or an instrument of an
+// evening, and gets going this much sooner.
+const SHOW_EVERY = TICKS_PER_HOUR * 48;
+const SHOW_PULL = 1.8;
+const SHOW_SOON = 3;
 const CONCERT_TICKS = TICKS_PER_HOUR * 2;
 const CONCERT_RADIUS = 3;
 const CONCERT_HOURS_TO_FULL = 1.5;
@@ -495,6 +501,9 @@ const TEA_PER_HOUR = 1;
 const PRACTICE_SHARE = 0.5;
 // Fun that leaves something behind it: at it this long.
 const LASTING_TICKS = TICKS_PER_HOUR / 3;
+// How many recreation buildings a colonist weighs up: the nearest ones, and so many of any one sort.
+const JOY_OPTIONS = 40;
+const JOY_OF_A_SORT = 3;
 const REC_ROOMS = new Set(['Recreation room', 'Gallery', 'Library']);
 
 // Mood below this for a couple of hours risks a mental break.
@@ -6351,20 +6360,23 @@ export class Simulation {
     if (this.tryAttendConcert(c, region)) {
       return true;
     }
-    let best: { spot: number; seat: number; path: number[] } | undefined;
-    let bestScore = -Infinity;
-    const options = this.nearestIn(
+    // The nearest few of every sort there is, scored first and walked to in order. (It was the six nearest of any
+    // sort, so a few sculptures by the door kept a whole recreation hall unused.)
+    const counts = new Map<number, number>();
+    const options: { spot: number; seat: number; score: number }[] = [];
+    for (const spot of this.nearestIn(
       'buildings',
       c.tile,
       (i) => w.feature[i] !== NONE && !!featureDef(w.feature[i]).joy && this.joyOpen(i, c, region),
-      6,
-    );
-    for (const spot of options) {
+      JOY_OPTIONS,
+    )) {
       const joy = featureDef(w.feature[spot]).joy!;
       const seat = this.freeSeat(spot, joy.seats, c);
-      if (seat < 0) {
+      const same = counts.get(w.feature[spot]) ?? 0;
+      if (seat < 0 || same >= JOY_OF_A_SORT) {
         continue;
       }
+      counts.set(w.feature[spot], same + 1);
       // Joining someone already at a game beats starting one; starting one is worth it when someone
       // else is free to come and play; with nobody about, it's a poor game alone.
       const company = !joy.company
@@ -6375,23 +6387,28 @@ export class Simulation {
             ? 0.9
             : COMPANY_ALONE;
       const score =
-        (this.joyEfficiency(c, joy.kind) * this.freshness(c, joy.kind) * company * this.joyPull(spot)) /
+        (this.appeal(c, joy.kind, company === COMPANY_ALONE) *
+          company *
+          this.joyPull(spot) *
+          (this.showDue(c, spot) ? SHOW_PULL : 1)) /
           joy.hoursToFull -
         w.distance(c.tile, spot) * JOY_DISTANCE_COST;
-      if (score <= bestScore) {
-        continue;
-      }
-      const path = this.pathfinder.find(c.tile, joy.beside ? this.workSpots(spot, false, region) : [spot]);
-      if (path) {
-        best = { spot, seat, path };
-        bestScore = score;
-      }
+      options.push({ spot, seat, score });
     }
-    const walkScore = (this.joyEfficiency(c, 'outdoor') * this.freshness(c, 'outdoor')) / WALK_HOURS_TO_FULL;
-    if (best && bestScore >= walkScore) {
-      this.reserve(c, `j${best.spot}.${best.seat}`);
-      this.assign(c, this.makeJob('joy', best.spot, { wait: TICKS_PER_HOUR * 2 }), best.path);
-      return true;
+    // (Only what beats a walk; equally good ones go to the nearer, as they're listed.)
+    const walkScore = this.appeal(c, 'outdoor') / WALK_HOURS_TO_FULL;
+    options.sort((a, b) => b.score - a.score);
+    for (const { spot, seat, score } of options) {
+      if (score < walkScore) {
+        break;
+      }
+      const beside = featureDef(w.feature[spot]).joy!.beside;
+      const path = this.pathfinder.find(c.tile, beside ? this.workSpots(spot, false, region) : [spot]);
+      if (path) {
+        this.reserve(c, `j${spot}.${seat}`);
+        this.assign(c, this.makeJob('joy', spot, { wait: TICKS_PER_HOUR * 2 }), path);
+        return true;
+      }
     }
     // Go for a walk, outdoors if possible.
     const x = w.xOf(c.tile);
@@ -6538,9 +6555,33 @@ export class Simulation {
     return 1 - FRESHNESS_WEIGHT * ((c.recentJoy[kind] ?? 0) / total);
   }
 
+  // How a kind of recreation strikes them when choosing: what they'd get from it, how fresh it is, and whether it's
+  // what they love (not a game with nobody to play it with).
+  private appeal(c: Colonist, kind: JoyKind, alone = false): number {
+    return (
+      this.joyEfficiency(c, kind) *
+      this.freshness(c, kind) *
+      (!alone && favouritePastime(c) === kind ? FAVOURITE_PULL : 1)
+    );
+  }
+
+  // Whether an evening's show is owed, and this colonist could give it here: nobody has put one on for a couple of
+  // days. (Shows came only of someone happening to practise at the right hour: a village with a stage saw no play in
+  // twenty days.)
+  private showDue(c: Colonist, spot: number): boolean {
+    return (
+      !!featureDef(this.world.feature[spot]).joy?.instrument &&
+      c.skills.artistic >= CONCERT_SKILL &&
+      this.hour >= CONCERT_FROM &&
+      this.hour < CONCERT_UNTIL &&
+      !this.concert &&
+      this.tick - (this.stats.lastShow ?? -Infinity) >= SHOW_EVERY
+    );
+  }
+
   // Fills the recreation need and notes what kind of recreation it was.
   private enjoy(c: Colonist, kind: JoyKind, amount: number): void {
-    const gained = Math.min(amount, 1 - c.needs.joy);
+    const gained = Math.min(amount * (favouritePastime(c) === kind ? FAVOURITE_GAIN : 1), 1 - c.needs.joy);
     c.needs.joy += gained;
     c.recentJoy[kind] = (c.recentJoy[kind] ?? 0) + gained;
   }
@@ -6576,6 +6617,10 @@ export class Simulation {
     const joy = spot >= 0 && w.feature[spot] !== NONE ? featureDef(w.feature[spot]).joy : undefined;
     const there = joy && (joy.beside ? this.isAtWorkSpot(c, spot, false) : c.tile === spot);
     if (!joy || !there || !this.joyReady(spot, joy)) {
+      // (The end of a walk.)
+      if (spot < 0) {
+        this.lovedIt(c, 'outdoor');
+      }
       this.endJob(c);
       return;
     }
@@ -6670,7 +6715,7 @@ export class Simulation {
       hour >= CONCERT_FROM &&
       hour < CONCERT_UNTIL &&
       this.someoneFreeToPlay(c, this.regionOf(c.tile), true) &&
-      this.rng.chance(1 / TICKS_PER_HOUR)
+      this.rng.chance((this.showDue(c, spot) ? SHOW_SOON : 1) / TICKS_PER_HOUR)
     ) {
       this.concert = { player: c.id, tile: spot, endsAt: this.tick + CONCERT_TICKS };
       job.wait = CONCERT_TICKS + TICKS_PER_HOUR;
@@ -6743,6 +6788,7 @@ export class Simulation {
   private finishConcert(c: Colonist): void {
     const stage = !!this.concert && this.isStage(this.concert.tile);
     this.concert = null;
+    this.stats.lastShow = this.tick;
     if (stage) {
       this.stats.plays = (this.stats.plays ?? 0) + 1;
     } else {
@@ -6946,7 +6992,9 @@ export class Simulation {
     const player = concert ? this.colonists[concert.player] : undefined;
     if (!concert || !player || concert.tile !== job.target || --job.wait <= 0) {
       if (job.progress >= TICKS_PER_HOUR / 2) {
-        this.addThought(c, this.isStage(job.target) ? 'attendedPlay' : 'attendedConcert');
+        const stage = this.isStage(job.target);
+        this.addThought(c, stage ? 'attendedPlay' : 'attendedConcert');
+        this.lovedIt(c, stage ? 'art' : 'music');
       }
       this.endJob(c);
       return;
@@ -6967,6 +7015,13 @@ export class Simulation {
     }
   }
 
+  // Time spent on what they love best stays with them.
+  private lovedIt(c: Colonist, kind: JoyKind): void {
+    if (favouritePastime(c) === kind) {
+      this.addThought(c, 'favouritePastime');
+    }
+  }
+
   // The lasting impressions of a session: a good game with company, the stars, a fine room.
   private finishJoy(c: Colonist, job: Job, joy: JoySpec): void {
     if (joy.company && job.progress >= TICKS_PER_HOUR / 2) {
@@ -6981,6 +7036,7 @@ export class Simulation {
     // What stays with them: a fine piece well looked at, a good soak, tea in company, a chapter or two.
     const def = featureDef(this.world.feature[job.target]);
     if (TICKS_PER_HOUR * 2 - job.wait >= LASTING_TICKS) {
+      this.lovedIt(c, joy.kind);
       const quality = def.art ? (this.artworks.get(job.target)?.quality ?? 0) : 0;
       if (quality >= EXCELLENT) {
         this.addThought(c, quality >= MASTERWORK ? 'aweOfMasterwork' : 'movedByArt');

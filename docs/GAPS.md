@@ -21,6 +21,16 @@ the hardest start (see below); marriages rarely end.
 
 ## Closed in this pass
 
+- **A furnished recreation hall went mostly unused** (six colonies given a full hall, 20 days each):
+  - Colonists weighed up only the six nearest things for fun, so a few sculptures by the door hid the rest. They now
+    weigh the nearest three of every sort.
+  - The quickest fun always won, and books, tea and cards sat idle. Everyone now has a favourite pastime.
+  - A stage saw no play in 120 colony-days, and there were no concerts. Someone able to give a show now seeks one out
+    of an evening when there's been none for two days.
+  - In the same hall afterwards: 4 plays and 16 concerts, up from none and one before the favourites and shows went in.
+    Over 140 ordinary colonies of 48 days, survival, mood and recreation are level; hungry hours per colony have the
+    same median (22) and a mean up from 31 to 37, from a few bad outliers (1.6 standard errors: worth watching).
+
 - **Crafting, building, art and recreation were thin:** steel, pottery and glass were researches with little to make,
   art was sculpture alone, and a colony past its first year had little new to build for its evenings.
   - 24 buildings, 12 goods, 14 recipes and 5 researches: a loom and a tool cabinet; painted, glazed, woven, forged and

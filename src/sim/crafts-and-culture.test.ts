@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { TOOLS } from '../game/controller';
 import { artPull, titleFor } from './art';
-import { FEATURES, ITEMS, NONE, RECIPES, featureDef, featureId, itemDef, itemId, researchDef } from './defs';
+import { FEATURES, ITEMS, JOY_KINDS, NONE, RECIPES, featureDef, featureId, itemDef, itemId, researchDef } from './defs';
+import { favouritePastime } from './pastimes';
 import { deserialize, serialize } from './serialize';
 import { Simulation, START_HOUR, TOOLS_BONUS } from './simulation';
 import { HOUR, clearAround, outline, run } from './test-helpers';
@@ -316,5 +317,105 @@ describe('the stage', () => {
     const copy = deserialize(structuredClone(serialize(sim)));
     expect(copy.stats.plays).toBe(1);
     expect(copy.stats.concerts ?? 0).toBe(0);
+  });
+});
+
+describe('choosing what to do', () => {
+  // A colonist (someone's name makes the difference) who loves `kind`, or doesn't.
+  const loving = (c: Colonist, kind: string, love = true) => {
+    for (let k = 0; (favouritePastime(c) === kind) !== love; k++) {
+      c.name = `Someone ${k}`;
+    }
+  };
+
+  it('everyone has a favourite, always the same, leaning towards their passions', () => {
+    const { sim } = colony(11);
+    const tally = (passion: 0 | 2) => {
+      const found = new Map<string, number>();
+      for (let k = 0; k < 700; k++) {
+        const c = { id: k, name: `Name ${k}`, passions: { ...sim.colonists[0].passions } };
+        for (const key of Object.keys(c.passions) as (keyof typeof c.passions)[]) {
+          c.passions[key] = 0;
+        }
+        c.passions.research = passion;
+        const kind = favouritePastime(c);
+        expect(favouritePastime({ ...c })).toBe(kind);
+        found.set(kind, (found.get(kind) ?? 0) + 1);
+      }
+      return found;
+    };
+    const plain = tally(0);
+    for (const kind of JOY_KINDS) {
+      expect(plain.get(kind) ?? 0, kind).toBeGreaterThan(40);
+    }
+    expect(tally(2).get('reading')!).toBeGreaterThan(plain.get('reading')! * 2);
+    const copy = deserialize(structuredClone(serialize(sim)));
+    expect(copy.colonists.map(favouritePastime)).toEqual(sim.colonists.map(favouritePastime));
+  });
+
+  it('a reader goes for the books over quicker fun, gets more from them, and is glad of it', () => {
+    const read = (love: boolean) => {
+      const { sim, place } = colony(12);
+      const shelf = place('bookshelf', 3, 0);
+      place('horseshoePin', -3, 0);
+      const c = sim.colonists[0];
+      loving(c, 'reading', love);
+      idle(c);
+      let first = -1;
+      for (let t = 0; t < HOUR * 3; t++) {
+        sim.step();
+        if (first < 0 && c.job?.type === 'joy') {
+          first = c.job.target;
+        }
+      }
+      return { books: first === shelf, glad: c.thoughts.some((k) => k.key === 'favouritePastime') };
+    };
+    expect(read(true)).toEqual({ books: true, glad: true });
+    expect(read(false).books).toBe(false);
+  });
+
+  it('looks past a few things close by to something better across the hall', () => {
+    const { sim, place } = colony(13);
+    // Eight poor vases at hand (only six buildings were ever weighed up), and a billiard table beyond them.
+    for (let k = 0; k < 8; k++) {
+      sim.artworks.set(place('paintedVase', (k % 4) - 2, k < 4 ? 2 : -2), {
+        quality: 1,
+        title: 'A Test',
+        artist: 'Someone',
+        day: 1,
+      });
+    }
+    const table = place('billiardTable', 8, 0);
+    const [a, b] = sim.colonists;
+    for (const c of [a, b]) {
+      loving(c, 'gaming');
+      idle(c);
+    }
+    let played = false;
+    for (let t = 0; t < HOUR && !played; t++) {
+      sim.step();
+      played = a.job?.target === table || b.job?.target === table;
+    }
+    expect(played).toBe(true);
+  });
+
+  it('someone who can give a show goes to the stage of an evening when none has been given lately', () => {
+    const chosen = (lastShow: number | undefined, skill = 12) => {
+      const { sim, place } = colony(14, 18);
+      const stage = place('stage', 3, 0);
+      place('horseshoePin', -3, 0);
+      const c = sim.colonists[0];
+      c.skills.artistic = skill;
+      loving(c, 'relaxing');
+      idle(c);
+      sim.stats.lastShow = lastShow === undefined ? undefined : sim.tick - lastShow;
+      for (let t = 0; t < 40 && c.job?.type !== 'joy'; t++) {
+        sim.step();
+      }
+      return c.job?.target === stage;
+    };
+    expect(chosen(undefined)).toBe(true);
+    expect(chosen(HOUR * 3)).toBe(false);
+    expect(chosen(undefined, 3)).toBe(false);
   });
 });

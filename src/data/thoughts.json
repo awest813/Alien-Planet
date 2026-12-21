@@ -650,6 +650,11 @@
     "mood": -8,
     "hours": 144
   },
+  "favouritePastime": {
+    "label": "Time for what they love best",
+    "mood": 2,
+    "hours": 12
+  },
   "movedByArt": {
     "label": "Moved by a work of art",
     "mood": 3,

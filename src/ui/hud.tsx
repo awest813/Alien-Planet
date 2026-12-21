@@ -659,6 +659,10 @@ function OverviewTab({ c }: { c: ColonistView }) {
       <div className="muted" title="Kinds of recreation they've had in the last few days">
         Recent recreation: {c.recentRecreation || 'none'}
       </div>
+      <div className="muted" title="They get more from this kind of recreation, and it lifts their mood for half a day">
+        Loves: {c.favourite.label}
+        {c.favourite.missing && ' (nothing here for it yet)'}
+      </div>
       <h4>Mood {c.mood}</h4>
       {c.thoughts.length === 0 && <div className="muted">No strong feelings.</div>}
       {thoughts.map((t) => (

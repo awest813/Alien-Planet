@@ -127,7 +127,9 @@ How the living simulation works:
   kind (relaxing, games, social, outdoors, reading, music, art). Doing the same
   kind over and over is worth less each time, so colonists move between them, and a good mix gives "Varied
   recreation" while one kind on its own gets old. Players chat over a game, which builds friendships; rivals won't
-  sit down together. The inspector shows what a colonist has had lately.
+  sit down together. Everyone
+  has a favourite kind, leaning towards their passions, that they get more from; the inspector shows it, and what
+  they've had lately.
 - **Mood:** 50 plus the sum of current thoughts, such as "Ate a cooked meal" +4, "Ate without a table" −3,
   "Slept in the cold" −5, "Slept in a nice bedroom" +4. Low mood slows work; very low mood can cause a break.
 - **Farming and production:** growing zones are sown and harvested automatically; crops grow by day, faster on
@@ -155,6 +157,7 @@ How the living simulation works:
   instrument, each with a tune of its own; a beginner's playing is a little off.
 - **Plays:** research Theatre and build a stage. On an evening someone with Artistic 6+ may put on a play, titled
   after a moment from the colony's story, and off-duty colonists come to watch.
+  With no play or concert for two days, someone able to give one is drawn to the stage or an instrument.
 - **Art and decor:** plan a small, large or grand sculpture (Art tab) and a colonist with Art work carves
   it in place. Their Artistic skill sets the quality, from poor to masterwork, and so how beautiful it is. Every
   piece is titled after a moment from the colony's story ("Ada and Bram", "The Long Winter", "In Memory of Wren").

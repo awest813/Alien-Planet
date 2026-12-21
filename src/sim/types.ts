@@ -623,6 +623,8 @@ export interface Stats {
   // Concerts given, and the gatherings held.
   concerts?: number;
   plays?: number;
+  // When the last concert or play ended.
+  lastShow?: number;
   // Evenings an elder told the old stories by the fire.
   storyNights?: number;
   // Colonists who turned 65 here (not those who arrived older).

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { featureId } from './defs';
+import { favouritePastime } from './pastimes';
 import { Simulation, START_HOUR } from './simulation';
 import { HOUR, clearAround, run } from './test-helpers';
 
@@ -192,6 +193,10 @@ describe('choosing for variety, and concerts', () => {
     const lute = w.idx(x - 3, y);
     w.setFeature(pin, featureId('horseshoePin'));
     w.setFeature(lute, featureId('lute'));
+    // (Someone whose own favourite isn't on offer.)
+    for (let k = 0; favouritePastime(c) !== 'reading'; k++) {
+      c.name = `Someone ${k}`;
+    }
     // Fresh: the pin, quicker.
     (sim as unknown as { tryJoy(c: unknown): boolean }).tryJoy(c);
     expect(c.job?.target).toBe(pin);

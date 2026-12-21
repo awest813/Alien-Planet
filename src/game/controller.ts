@@ -3,6 +3,8 @@ import { TRANSMIT_HOURS, beaconTile } from '../sim/beacon';
 import { Creature, Musician, SoundScene, Struck, Talker, WorkSound, Worker, sound } from './audio';
 import { isInstrument } from './music';
 import { COMFORT_MIN, impressivenessLabel } from '../sim/climate';
+import { World } from '../sim/world';
+import { favouritePastime } from '../sim/pastimes';
 import {
   BenchType,
   FACTIONS,
@@ -21,6 +23,7 @@ import {
   researchDef,
   terrainDef,
   weaponDef,
+  FEATURES,
   JOY_KIND_LABELS,
   type JoyKind,
   type ResearchDef,
@@ -1122,6 +1125,8 @@ export interface ColonistView {
   conditions: { label: string; value: number }[];
   // Kinds of recreation had lately, most first, e.g. "Relaxing, Outdoors".
   recentRecreation: string;
+  // The kind they love best, and whether the colony has anywhere for it.
+  favourite: { label: string; missing: boolean };
 }
 
 // Under the mouse: the tile, and the colonist there, if any.
@@ -2965,6 +2970,25 @@ export class GameController {
     return lines.length > 0 ? lines.join('. ') : null;
   }
 
+  // What they love doing best, and whether the colony has built anything for it (walks are always to be had). The
+  // kinds built are worked out again only when buildings change.
+  private pastimes = { world: null as World | null, version: -1, kinds: new Set<JoyKind>() };
+
+  private favouriteOf(c: Colonist): ColonistView['favourite'] {
+    const { world } = this.sim;
+    if (this.pastimes.world !== world || this.pastimes.version !== world.featureVersion) {
+      const kinds = new Set<JoyKind>(['outdoor']);
+      for (const def of FEATURES) {
+        if (def.joy && !kinds.has(def.joy.kind) && this.sim.countBuilt((f) => f === def.id) > 0) {
+          kinds.add(def.joy.kind);
+        }
+      }
+      this.pastimes = { world, version: world.featureVersion, kinds };
+    }
+    const kind = favouritePastime(c);
+    return { label: JOY_KIND_LABELS[kind], missing: !this.pastimes.kinds.has(kind) };
+  }
+
   // The dead don't change, but every one was built over again five times a second, thoughts, skills and all: by a
   // colony's thirtieth year, more of the interface's work than the living. Kept until the colony's makeup changes
   // (a death, a birth, a load: their family and who they knew among the living are part of it).
@@ -3164,6 +3188,7 @@ export class GameController {
             carrying: c.carrying && `${c.carrying.count} ${itemDef(c.carrying.item).name.toLowerCase()}`,
             skills: { ...c.skills },
             needs: { ...c.needs },
+            favourite: this.favouriteOf(c),
             recentRecreation: (Object.entries(c.recentJoy) as [JoyKind, number][])
               .filter(([, amount]) => amount >= 0.05)
               .sort((a, b) => b[1] - a[1])
