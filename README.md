@@ -121,7 +121,10 @@ How the living simulation works:
   they eat.
 - **Recreation:** colonists relax in an armchair or on a park bench (as slow as a walk, but a change), pitch horseshoes, play chess (two players) or cards (up to four),
   stargaze through a telescope on clear nights (Optics research), or go for a walk, which does more good among
-  trees and water. Each has a kind (relaxing, games, social, outdoors; music and art come later). Doing the same
+  trees and water. They also read at a bookshelf (which teaches a little Research), sketch at an easel (Artistic),
+  play billiards, swing in a hammock, and, by day in dry weather, bowl skittles or take the swing. A tea table is
+  better with berry tea on it, which haulers bring, and a hot bath burns wood only while someone's in it. Each has a
+  kind (relaxing, games, social, outdoors, reading, music, art). Doing the same
   kind over and over is worth less each time, so colonists move between them, and a good mix gives "Varied
   recreation" while one kind on its own gets old. Players chat over a game, which builds friendships; rivals won't
   sit down together. The inspector shows what a colonist has had lately.
@@ -150,10 +153,14 @@ How the living simulation works:
   Artistic, and everyone in earshot enjoys it, more so from a good player. On an evening, a player with Artistic 6+
   may give a concert: off-duty colonists gather round to listen and chat. With sound on, you hear every
   instrument, each with a tune of its own; a beginner's playing is a little off.
-- **Art and decor:** plan a small, large or grand sculpture (Art & decor tab) and a colonist with Art work carves
+- **Plays:** research Theatre and build a stage. On an evening someone with Artistic 6+ may put on a play, titled
+  after a moment from the colony's story, and off-duty colonists come to watch.
+- **Art and decor:** plan a small, large or grand sculpture (Art tab) and a colonist with Art work carves
   it in place. Their Artistic skill sets the quality, from poor to masterwork, and so how beautiful it is. Every
   piece is titled after a moment from the colony's story ("Ada and Bram", "The Long Winter", "In Memory of Wren").
-  Flower pots (faded in winter) and banners need no artist. Colonists feel beauty within a couple of tiles
+  Research opens more forms: framed pictures (Painting), glazed vases, tapestries, iron figures and stained glass.
+  Colonists get more from looking at finer work, and an excellent piece or a masterwork leaves them a good memory.
+  Flower pots and beds (faded in winter) and banners need no artist. Colonists feel beauty within a couple of tiles
   ("Pleasant" or "Beautiful surroundings"), a bare room drags a little, sculptures are art recreation, and a room
   that's mostly art is a gallery. Visiting traders buy sculptures where they stand (memorials excepted): the finer
   the piece and the better they think of the colony, the more silver it fetches. You can tell a piece's quality
@@ -267,10 +274,14 @@ How the storytelling layer works:
 - **Production chains:** recipes can take several ingredients, which the crafter gathers one after another. A
   stonecutter's table cuts granite chunks into blocks for sturdy, slightly prettier block walls, and once
   Tailoring is researched, a crafting bench can mend worn clothes with cloth (Production lets you pause mending).
+  A loom (Weaving) gets more cloth from the same cotton or wool, and weaves wool coats and linen robes. Pottery,
+  pigments, glass, jewelry and steel feed art, building and trade; steel makes swords and plate armor. A stove
+  also turns out cheese, berry pies and berry tea. A tool cabinet (Joinery) within two tiles speeds up
+  Crafting work at a bench by 15%.
   Recurve bows get a quality tier too: better bows hit harder, and colonists swap for a clearly better one.
 - **Skills:** every skill (mining, construction, plants, cooking, crafting, medicine, combat, intellectual,
-  animals, artistic) improves with practice, up to 20. Artistic is used for carving sculptures (and, later,
-  music). Each colonist has a couple of passions (★ interested, ★★ burning) that speed learning and
+  animals, artistic) improves with practice, up to 20. Artistic is used for works of art, music
+  and plays. Each colonist has a couple of passions (★ interested, ★★ burning) that speed learning and
   lift their mood while doing that work. Expert skills slowly rust without practice.
 - **Wildlife and hunting:** deer, hares, boars, muskoxen, grouse, foxes and wolves roam the map, and herds
   wander in, each species in its own numbers. Mark animals with the Hunt tool and colonists with the Hunt work
@@ -443,7 +454,8 @@ focus fire, taking cover and sheltering. `src/sim/flow.balance.test.ts` covers t
 before chopping when builders wait on stone, grazers returning to a hunted-out valley, and wild plants regrowing. `src/sim/groundwork.test.ts` covers recreation kinds and the Artistic skill,
 `src/sim/recreation.test.ts` covers tolerance, games, stargazing and nature walks, `src/sim/art.test.ts` covers
 sculpting, quality, titles, beauty, galleries and surroundings, `src/sim/music.test.ts` covers instruments,
-earshot and concerts, `src/game/music.test.ts` covers the tunes,
+earshot and concerts, `src/sim/crafts-and-culture.test.ts` covers the loom, tool cabinet, forms of art, reading, tea,
+baths, lawn games and plays, `src/game/music.test.ts` covers the tunes,
 `src/sim/gatherings.test.ts` covers funerals and graves, weddings, festivals and feasts, parties and memorials,
 `src/sim/cleaning.test.ts` covers mess, where it comes from, its cost to beauty and cleaning it,
 `src/sim/body.test.ts` covers body parts, infection, lasting injuries and hospital beds,

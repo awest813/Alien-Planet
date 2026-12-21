@@ -21,6 +21,15 @@ the hardest start (see below); marriages rarely end.
 
 ## Closed in this pass
 
+- **Crafting, building, art and recreation were thin:** steel, pottery and glass were researches with little to make,
+  art was sculpture alone, and a colony past its first year had little new to build for its evenings.
+  - 24 buildings, 12 goods, 14 recipes and 5 researches: a loom and a tool cabinet; painted, glazed, woven, forged and
+    stained-glass art; books, sketching, tea, billiards, skittles, a swing, a hammock and a hot bath; and a stage for
+    plays. Finer art gives more to whoever looks at it. Two goals: put on a play, and make four forms of art.
+  - Balance, 12 colonies over 48 days, before and after: 73 survivors and no colony lost in both, mood 56.0 and 56.3,
+    recreation under 30% for 18.4% and 18.1% of hours, starving hours 369 and 411. (These scripted colonies build
+    little of the new content.) The playtest's artist now builds it: 60 playtests, no crashes or broken invariants.
+
 - **Freezing with no warning** (from 100 playtests on mixed lands, 16 days, and ten 120-day colonies: no crashes or
   broken invariants; the colonies lost were all to hypothermia, and the balance runs on XL, desert and a Harsh
   island lost none to it that they weren't told of):

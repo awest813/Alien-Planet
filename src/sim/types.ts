@@ -622,6 +622,7 @@ export interface Stats {
   artSold?: number;
   // Concerts given, and the gatherings held.
   concerts?: number;
+  plays?: number;
   // Evenings an elder told the old stories by the fire.
   storyNights?: number;
   // Colonists who turned 65 here (not those who arrived older).
@@ -643,6 +644,8 @@ export interface Stats {
   lessons?: number;
   // Sculptures finished, and the best quality reached (0–20).
   sculptures?: number;
+  // The ways of making art tried so far (carved, painted...).
+  artMediums?: string[];
   bestArt?: number;
 }
 

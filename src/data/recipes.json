@@ -493,5 +493,163 @@
       }
     ],
     "research": "smelting"
+  },
+  {
+    "key": "loomCloth",
+    "name": "Weave cloth on the loom",
+    "bench": "loom",
+    "product": { "item": "cloth", "count": 5 },
+    "work": 90,
+    "defaultTarget": 20,
+    "ingredients": [{ "item": "cotton", "count": 6 }],
+    "research": "weaving"
+  },
+  {
+    "key": "loomWool",
+    "name": "Weave wool on the loom",
+    "bench": "loom",
+    "product": { "item": "cloth", "count": 5 },
+    "work": 80,
+    "defaultTarget": 20,
+    "ingredients": [{ "item": "wool", "count": 6 }],
+    "research": "weaving"
+  },
+  {
+    "key": "weaveCoat",
+    "name": "Weave wool coat",
+    "bench": "loom",
+    "product": { "item": "woolCoat", "count": 1 },
+    "work": 420,
+    "defaultTarget": 0,
+    "ingredients": [{ "item": "wool", "count": 18 }],
+    "research": "weaving"
+  },
+  {
+    "key": "weaveRobe",
+    "name": "Weave linen robe",
+    "bench": "loom",
+    "product": { "item": "linenRobe", "count": 1 },
+    "work": 380,
+    "defaultTarget": 0,
+    "ingredients": [{ "item": "cotton", "count": 18 }],
+    "research": "weaving"
+  },
+  {
+    "key": "grindPigment",
+    "name": "Grind pigments",
+    "bench": "crafting",
+    "product": { "item": "pigment", "count": 3 },
+    "work": 110,
+    "defaultTarget": 12,
+    "ingredients": [
+      { "item": "clay", "count": 2 },
+      { "item": "berries", "count": 3 }
+    ],
+    "research": "painting"
+  },
+  {
+    "key": "throwPottery",
+    "name": "Throw pottery",
+    "bench": "kiln",
+    "product": { "item": "pottery", "count": 2 },
+    "work": 150,
+    "defaultTarget": 0,
+    "ingredients": [{ "item": "clay", "count": 5 }],
+    "research": "pottery"
+  },
+  {
+    "key": "makeJewelry",
+    "name": "Make jewelry",
+    "bench": "crafting",
+    "product": { "item": "jewelry", "count": 1 },
+    "work": 280,
+    "defaultTarget": 0,
+    "ingredients": [
+      { "item": "silver", "count": 15 },
+      { "item": "iron", "count": 1 }
+    ],
+    "research": "smelting",
+    "minSkill": 6
+  },
+  {
+    "key": "blowGlass",
+    "name": "Melt glass",
+    "bench": "kiln",
+    "product": { "item": "glass", "count": 2 },
+    "work": 120,
+    "defaultTarget": 20,
+    "ingredients": [{ "item": "stone", "count": 3 }],
+    "research": "glassmaking"
+  },
+  {
+    "key": "makeSteel",
+    "name": "Make steel",
+    "bench": "smelter",
+    "product": { "item": "steel", "count": 1 },
+    "work": 160,
+    "defaultTarget": 10,
+    "ingredients": [{ "item": "iron", "count": 2 }],
+    "research": "steelmaking"
+  },
+  {
+    "key": "makeSteelSword",
+    "name": "Make steel sword",
+    "bench": "crafting",
+    "product": { "item": "steelSword", "count": 1 },
+    "work": 380,
+    "defaultTarget": 0,
+    "ingredients": [
+      { "item": "steel", "count": 4 },
+      { "item": "leather", "count": 2 }
+    ],
+    "research": "steelmaking",
+    "minSkill": 6
+  },
+  {
+    "key": "makePlateArmor",
+    "name": "Make steel plate armor",
+    "bench": "crafting",
+    "product": { "item": "plateArmor", "count": 1 },
+    "work": 900,
+    "defaultTarget": 0,
+    "ingredients": [
+      { "item": "steel", "count": 9 },
+      { "item": "leather", "count": 6 }
+    ],
+    "research": "steelmaking",
+    "minSkill": 8
+  },
+  {
+    "key": "makeCheese",
+    "name": "Make cheese",
+    "bench": "cooking",
+    "product": { "item": "cheese", "count": 2 },
+    "work": 90,
+    "defaultTarget": 6,
+    "ingredients": [{ "item": "milk", "count": 6 }]
+  },
+  {
+    "key": "bakePie",
+    "name": "Bake berry pie",
+    "bench": "cooking",
+    "product": { "item": "berryPie", "count": 2 },
+    "work": 200,
+    "defaultTarget": 0,
+    "ingredients": [
+      { "item": "flour", "count": 4 },
+      { "item": "berries", "count": 8 }
+    ],
+    "research": "milling",
+    "minSkill": 4
+  },
+  {
+    "key": "brewTea",
+    "name": "Dry berry tea",
+    "bench": "cooking",
+    "product": { "item": "berryTea", "count": 5 },
+    "work": 80,
+    "defaultTarget": 10,
+    "ingredients": [{ "item": "berries", "count": 4 }],
+    "research": "pastimes"
   }
 ]

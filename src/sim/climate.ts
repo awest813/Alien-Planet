@@ -40,6 +40,7 @@ interface RoomContents {
   benches: number;
   joy: number;
   art: number;
+  books: number;
 }
 
 // `beautyAt` gives a building's beauty on a tile (sculptures by quality, flowers by season); by
@@ -97,6 +98,7 @@ const emptyContents = (rooms: Rooms): RoomContents[] =>
     benches: 0,
     joy: 0,
     art: 0,
+    books: 0,
   }));
 
 function addTile(
@@ -133,9 +135,10 @@ function addTile(
     c.coolers.push(def.cooler);
   }
   c.stoves += def.workbench === 'cooking' ? 1 : 0;
-  c.benches += def.workbench === 'crafting' ? 1 : 0;
+  c.benches += def.workbench === 'crafting' || def.workbench === 'loom' ? 1 : 0;
   c.joy += def.joy ? 1 : 0;
   c.art += def.art ? 1 : 0;
+  c.books += def.books ? 1 : 0;
 }
 
 // Rooms' contents measured without the mess, with the mess on the floors added: from the tiles holding some, not
@@ -172,6 +175,9 @@ export function describeRoom(id: number, rooms: Rooms, contents: RoomContents, t
       role = 'Workshop';
     } else if (contents.tables > 0) {
       role = 'Dining room';
+    } else if (contents.books > 0 && contents.books * 2 >= contents.joy) {
+      // Mostly bookshelves (one beside a research bench, too).
+      role = 'Library';
     } else if (contents.art > 0 && contents.art * 2 >= contents.joy) {
       // Mostly art: somewhere to stand and look.
       role = 'Gallery';

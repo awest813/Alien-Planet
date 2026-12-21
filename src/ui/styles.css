@@ -858,11 +858,14 @@ kbd {
   padding: 3px 10px;
 }
 
-/* Twelve tabs and the two map buttons in one row: under 1180px the map buttons show only their icons (at
+/* Fourteen tabs and the two map buttons in one row: under 1180px the map buttons show only their icons (at
    1366×768 and 125%, a Chromebook's, Temperature had wrapped to a second row). */
 @media (max-width: 1180px) {
   .arch-tabs .arch-word {
     display: none;
+  }
+  .arch-tabs button {
+    padding-inline: 7px;
   }
 }
 

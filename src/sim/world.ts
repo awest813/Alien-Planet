@@ -56,7 +56,8 @@ export function storageGroup(item: number): StorageGroup {
   if (def.key === 'herbalMedicine') {
     return 'medicine';
   }
-  if (def.nutrition > 0) {
+  // (Tea feeds nobody, but it belongs in the kitchen.)
+  if (def.nutrition > 0 || def.key === 'berryTea') {
     return 'food';
   }
   if (def.weapon || def.armor || def.apparel || def.tool) {

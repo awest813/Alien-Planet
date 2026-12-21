@@ -172,7 +172,7 @@ import {
   Gathering,
   GatheringKind,
 } from './types';
-import { EXCELLENT, MASTERWORK, artBeauty, rollQuality, titleFor } from './art';
+import { EXCELLENT, MAKING, MASTERWORK, artBeauty, artPull, rollQuality, titleFor } from './art';
 import {
   ATTENDED_TICKS,
   FESTIVALS,
@@ -486,6 +486,16 @@ const SOAKED_HOURS = THOUGHTS.soaked.hours ?? 3;
 // Research at a bench with a bookshelf within this many tiles goes this much faster.
 export const BOOKS_REACH = 2;
 export const BOOKS_BONUS = 0.15;
+// Crafting at a bench with a tool cabinet as near as that goes this much faster.
+export const TOOLS_BONUS = 0.15;
+// Tea on the table is worth this much more than an empty one; a sitter drinks this many an hour.
+export const TEA_GAIN = 1.4;
+const TEA_PER_HOUR = 1;
+// Reading or sketching for fun teaches this much of what working at it would.
+const PRACTICE_SHARE = 0.5;
+// Fun that leaves something behind it: at it this long.
+const LASTING_TICKS = TICKS_PER_HOUR / 3;
+const REC_ROOMS = new Set(['Recreation room', 'Gallery', 'Library']);
 
 // Mood below this for a couple of hours risks a mental break.
 export const BREAK_THRESHOLD = 12;
@@ -924,6 +934,7 @@ export class Simulation {
     // it counts as given, and the player feels it.
     const player = timers.concert ? this.colonists[timers.concert.player] : undefined;
     if (player && !player.health.dead && !player.away) {
+      this.concert = { ...timers.concert! };
       this.finishConcert(player);
     }
     // Stories by the fire go on where they were: the teller back to the fire, and whoever's free round it. (Lost on
@@ -2083,7 +2094,9 @@ export class Simulation {
       case 'construct':
         return `Building ${blueprintName(job.target)}`;
       case 'sculpt':
-        return `Carving ${blueprintName(job.target)}`;
+        return w.blueprint[job.target] !== NONE
+          ? `${MAKING[featureDef(w.blueprint[job.target]).medium]} ${blueprintName(job.target)}`
+          : 'Making art';
       case 'deconstruct':
         return `Deconstructing ${featureName(job.target)}`;
       case 'sow': {
@@ -2115,7 +2128,7 @@ export class Simulation {
         return job.stage === 2 ? 'Eating' : 'Getting something to eat';
       case 'joy':
         if (job.listening) {
-          return 'Listening to a concert';
+          return this.isStage(job.target) ? 'Watching a play' : 'Listening to a concert';
         }
         if (job.telling) {
           return 'Telling stories by the fire';
@@ -2125,6 +2138,9 @@ export class Simulation {
         }
         if (job.gathering && this.gathering) {
           return `At ${GATHERINGS[this.gathering.kind].name}`;
+        }
+        if (this.concert?.player === c.id && this.isStage(job.target)) {
+          return 'Performing a play';
         }
         return job.target >= 0 && w.feature[job.target] !== NONE
           ? (featureDef(w.feature[job.target]).joy?.activity ?? 'Relaxing')
@@ -2170,9 +2186,14 @@ export class Simulation {
         return job.stage === 1 ? `Carrying ${patient?.name} to safety` : `Rescuing ${patient?.name}`;
       }
       case 'refuel':
-        return w.feature[job.target] !== NONE && featureDef(w.feature[job.target]).feeds
+        if (w.feature[job.target] === NONE || featureDef(w.feature[job.target]).power) {
+          return 'Refuelling the generator';
+        }
+        return featureDef(w.feature[job.target]).feeds
           ? 'Filling the trough'
-          : 'Refuelling the generator';
+          : featureDef(w.feature[job.target]).serves
+            ? 'Bringing tea to the table'
+            : `Bringing wood to the ${featureName(job.target)}`;
       case 'fish':
         return 'Fishing';
       case 'extinguish':
@@ -2472,8 +2493,8 @@ export class Simulation {
     for (const i of this.fireTiles) {
       const def = featureDef(w.feature[i]);
       const burns = def.burns!;
-      // Kilns and smelters burn only while they're worked (see stepCraft).
-      if (w.fuel[i] <= 0 || def.workbench) {
+      // Kilns and smelters burn only while they're worked (see stepCraft), and a bath while someone's in it.
+      if (w.fuel[i] <= 0 || def.workbench || def.joy) {
         continue;
       }
       w.fuel[i] = Math.max(0, w.fuel[i] - (burns.perDay / 24) * hours);
@@ -3874,6 +3895,8 @@ export class Simulation {
         return this.tryBill(c, 'cooking') || this.tryBill(c, 'mill');
       case 'crafting':
         return (
+          // (The loom first: it makes more cloth of the same cotton than the bench does.)
+          this.tryBill(c, 'loom') ||
           this.tryBill(c, 'crafting') ||
           this.tryBill(c, 'stonecutting') ||
           this.tryBill(c, 'kiln') ||
@@ -4496,7 +4519,8 @@ export class Simulation {
     const quality = legend ? LEGEND_QUALITY : rollQuality(this, c);
     const memorial = featureDef(this.world.feature[tile]).key === 'memorial';
     const fallen = this.colonists.filter((o) => o.health.dead);
-    const title = memorial ? memorialTitle(fallen.map((o) => o.name)) : titleFor(this, c);
+    const medium = featureDef(this.world.feature[tile]).medium;
+    const title = memorial ? memorialTitle(fallen.map((o) => o.name)) : titleFor(this, c, medium);
     this.artworks.set(tile, {
       quality,
       title,
@@ -4514,6 +4538,9 @@ export class Simulation {
     // Room beauty was worked out before the quality was known.
     this.contentsVersion = '';
     this.stats.sculptures = (this.stats.sculptures ?? 0) + 1;
+    if (!this.stats.artMediums?.includes(medium)) {
+      this.stats.artMediums = [...(this.stats.artMediums ?? []), medium];
+    }
     this.stats.bestArt = Math.max(this.stats.bestArt ?? 0, quality);
     const label = qualityLabel(quality).toLowerCase();
     const what = `${/^[aeiou]/.test(label) ? 'an' : 'a'} ${label} ${name.toLowerCase()}`;
@@ -4532,7 +4559,7 @@ export class Simulation {
       });
     } else if (quality >= MASTERWORK) {
       this.addThought(c, 'madeMasterwork');
-      this.addLog(`${c.name} has carved a masterwork: ${name.toLowerCase()}, “${title}”.`, 'good', true, {
+      this.addLog(`${c.name} has ${medium} a masterwork: ${name.toLowerCase()}, “${title}”.`, 'good', true, {
         colonist: c.id,
       });
     } else {
@@ -5529,7 +5556,7 @@ export class Simulation {
     const w = this.world;
     return this.fireTiles.reduce((sum, i) => {
       const def = featureDef(w.feature[i]);
-      return sum + (def.burns && !def.workbench && def.burns.item === WOOD ? def.burns.perDay : 0);
+      return sum + (def.burns && !def.workbench && !def.joy && def.burns.item === WOOD ? def.burns.perDay : 0);
     }, 0);
   }
 
@@ -5546,7 +5573,8 @@ export class Simulation {
     this.refreshGrid();
     return [...this.powerTiles, ...this.fireTiles].some((i) => {
       const fuel = w.feature[i] !== NONE ? fuelOf(featureDef(w.feature[i])) : undefined;
-      return !!fuel && w.fuel[i] < fuel.capacity * 0.2;
+      // (A bath out of wood is nobody's emergency.)
+      return !!fuel && !featureDef(w.feature[i]).joy && w.fuel[i] < fuel.capacity * 0.2;
     });
   }
 
@@ -5590,8 +5618,9 @@ export class Simulation {
         const fuel = fuelAt(i);
         return (
           !!fuel &&
-          // In the cold, the fires come first: a generator only gets wood they can spare.
-          !(featureDef(w.feature[i]).power && fuel.item === WOOD && keepWood) &&
+          // In the cold, the fires come first: a generator (or a bath) only gets wood they can spare.
+          !((featureDef(w.feature[i]).power || featureDef(w.feature[i]).joy) && fuel.item === WOOD && keepWood) &&
+          !(urgentOnly && featureDef(w.feature[i]).joy) &&
           w.fuel[i] < fuel.capacity * (urgentOnly ? 0.2 : 0.5) &&
           !this.isReserved(`f${i}`, c) &&
           this.hasWorkSpot(i, false, region) &&
@@ -6104,7 +6133,8 @@ export class Simulation {
       }
       w.fuel[job.target] = Math.max(0, w.fuel[job.target] - burns.perDay / 24 / TICKS_PER_HOUR);
     }
-    job.progress += this.workSpeed(c, bench);
+    job.progress +=
+      this.workSpeed(c, bench) * (bench === 'crafting' && this.toolsBeside(job.target) ? 1 + TOOLS_BONUS : 1);
     learn(this, c, bench);
     if (job.progress >= recipe.work) {
       // One of the batch: its share of what's carried, the rest kept for the next.
@@ -6345,7 +6375,8 @@ export class Simulation {
             ? 0.9
             : COMPANY_ALONE;
       const score =
-        (this.joyEfficiency(c, joy.kind) * this.freshness(c, joy.kind) * company) / joy.hoursToFull -
+        (this.joyEfficiency(c, joy.kind) * this.freshness(c, joy.kind) * company * this.joyPull(spot)) /
+          joy.hoursToFull -
         w.distance(c.tile, spot) * JOY_DISTANCE_COST;
       if (score <= bestScore) {
         continue;
@@ -6384,14 +6415,13 @@ export class Simulation {
     return false;
   }
 
-  // Whether a joy building can be used right now: reachable, a telescope only on a clear night under
-  // the open sky, and not a table a rival is already sitting at.
+  // Whether a joy building can be used right now: reachable, the sky right for it (see joyReady), and not a table a rival is already sitting at.
   private joyOpen(spot: number, c: Colonist, region: number): boolean {
     const joy = featureDef(this.world.feature[spot]).joy!;
     if (!this.hasWorkSpot(spot, !joy.beside, region) || !this.bearable(c, spot, JOY_CHILL)) {
       return false;
     }
-    if (joy.stargazing && !this.starsOut(spot)) {
+    if (!this.joyReady(spot, joy)) {
       return false;
     }
     return !this.playersAt(spot, c).some((o) => relationLabel(c, o) === 'Rival');
@@ -6403,6 +6433,28 @@ export class Simulation {
     const { min, max } = comfortRange(c);
     const t = this.temperatureAt(i);
     return t >= min - margin && t <= max + margin;
+  }
+
+  // Whether what a joy building needs is there: a clear night over a telescope, a dry day over a lawn game, wood
+  // under a bath.
+  private joyReady(spot: number, joy: JoySpec): boolean {
+    if (joy.stargazing && !this.starsOut(spot)) {
+      return false;
+    }
+    if (joy.fairWeather && (this.isNight() || weatherDef(this).wet || this.isRoofed(spot))) {
+      return false;
+    }
+    return !featureDef(this.world.feature[spot]).burns || this.world.fuel[spot] > 0;
+  }
+
+  // How much more than its usual a joy building gives just now: a work of art by its quality, a tea table while
+  // there's tea on it.
+  private joyPull(spot: number): number {
+    const def = featureDef(this.world.feature[spot]);
+    if (def.art) {
+      return artPull(this.artworks.get(spot)?.quality ?? NORMAL_QUALITY);
+    }
+    return def.serves && this.world.fuel[spot] > 0 ? TEA_GAIN : 1;
   }
 
   private starsOut(spot: number): boolean {
@@ -6523,7 +6575,7 @@ export class Simulation {
     const spot = job.target;
     const joy = spot >= 0 && w.feature[spot] !== NONE ? featureDef(w.feature[spot]).joy : undefined;
     const there = joy && (joy.beside ? this.isAtWorkSpot(c, spot, false) : c.tile === spot);
-    if (!joy || !there || (joy.stargazing && !this.starsOut(spot))) {
+    if (!joy || !there || !this.joyReady(spot, joy)) {
       this.endJob(c);
       return;
     }
@@ -6534,8 +6586,21 @@ export class Simulation {
     this.enjoy(
       c,
       joy.kind,
-      (this.joyEfficiency(c, joy.kind) * (alone ? COMPANY_ALONE : 1)) / (TICKS_PER_HOUR * joy.hoursToFull),
+      (this.joyEfficiency(c, joy.kind) * (alone ? COMPANY_ALONE : 1) * this.joyPull(spot)) /
+        (TICKS_PER_HOUR * joy.hoursToFull),
     );
+    if (joy.practice) {
+      learn(this, c, joy.practice, PRACTICE_SHARE);
+    }
+    const def = featureDef(w.feature[spot]);
+    if (def.burns) {
+      w.fuel[spot] = Math.max(0, w.fuel[spot] - def.burns.perDay / 24 / TICKS_PER_HOUR);
+    }
+    if (def.serves && w.fuel[spot] > 0) {
+      w.fuel[spot] = Math.max(0, w.fuel[spot] - TEA_PER_HOUR / TICKS_PER_HOUR);
+      // (Kept on the job: whether there was tea, for what they make of it afterwards.)
+      job.made = 1;
+    }
     // Talk over the game: about one exchange every three quarters of an hour.
     if (partners.length > 0) {
       job.progress++;
@@ -6560,7 +6625,14 @@ export class Simulation {
     }
   }
 
-  // ---- Music ----
+  // ---- Music and theatre ----
+
+  // A stage, rather than an instrument: performed on like one, but it's plays that are put on there.
+  private isStage(i: number): boolean {
+    const f = i >= 0 ? this.world.feature[i] : NONE;
+    const joy = f !== NONE ? featureDef(f).joy : undefined;
+    return !!joy?.instrument && joy.kind !== 'music';
+  }
 
   private isHarp(i: number): boolean {
     const f = this.world.feature[i];
@@ -6571,7 +6643,9 @@ export class Simulation {
   // others free to listen, a skilled player may strike up a concert.
   private playMusic(c: Colonist, job: Job, spot: number): void {
     learn(this, c, 'artistic');
-    if (this.tick % SLOW_TICKS === 0) {
+    const stage = this.isStage(spot);
+    // (Rehearsals are for the players: it's the play itself that's worth watching.)
+    if (this.tick % SLOW_TICKS === 0 && !stage) {
       const fine = c.skills.artistic >= FINE_MUSIC_SKILL;
       // The harp, the finest instrument a colony can make, carries a quarter more.
       const finest = this.isHarp(spot) ? HARP_GAIN : 1;
@@ -6603,7 +6677,12 @@ export class Simulation {
       const name = featureDef(this.world.feature[spot])
         .name.toLowerCase()
         .replace(/ stand$/, '');
-      this.addLog(`${c.name} is giving a concert on the ${name}. Anyone free is welcome to listen.`, 'good');
+      this.addLog(
+        stage
+          ? `${c.name} is putting on a play, “${titleFor(this, c)}”. Anyone free is welcome to watch.`
+          : `${c.name} is giving a concert on the ${name}. Anyone free is welcome to listen.`,
+        'good',
+      );
       this.events.push('concert');
       // Whoever is off duty and doing something for fun (or nothing much) comes along.
       const region = this.regionOf(c.tile);
@@ -6662,10 +6741,15 @@ export class Simulation {
   }
 
   private finishConcert(c: Colonist): void {
+    const stage = !!this.concert && this.isStage(this.concert.tile);
     this.concert = null;
-    this.stats.concerts = (this.stats.concerts ?? 0) + 1;
-    this.addThought(c, 'gaveConcert');
-    this.addLog(`${c.name}'s concert is over.`, 'info');
+    if (stage) {
+      this.stats.plays = (this.stats.plays ?? 0) + 1;
+    } else {
+      this.stats.concerts = (this.stats.concerts ?? 0) + 1;
+    }
+    this.addThought(c, stage ? 'gavePlay' : 'gaveConcert');
+    this.addLog(`${c.name}'s ${stage ? 'play' : 'concert'} is over.`, 'info');
   }
 
   // ---- Stories by the fire ----
@@ -6862,16 +6946,17 @@ export class Simulation {
     const player = concert ? this.colonists[concert.player] : undefined;
     if (!concert || !player || concert.tile !== job.target || --job.wait <= 0) {
       if (job.progress >= TICKS_PER_HOUR / 2) {
-        this.addThought(c, 'attendedConcert');
+        this.addThought(c, this.isStage(job.target) ? 'attendedPlay' : 'attendedConcert');
       }
       this.endJob(c);
       return;
     }
     job.progress++;
+    const kind = this.isStage(concert.tile) ? 'art' : 'music';
     this.enjoy(
       c,
-      'music',
-      (musicQuality(player) * this.joyEfficiency(c, 'music') * (this.isHarp(concert.tile) ? HARP_GAIN : 1)) /
+      kind,
+      (musicQuality(player) * this.joyEfficiency(c, kind) * (this.isHarp(concert.tile) ? HARP_GAIN : 1)) /
         (TICKS_PER_HOUR * CONCERT_HOURS_TO_FULL),
     );
     if (this.rng.chance(1 / TICKS_PER_HOUR)) {
@@ -6893,8 +6978,25 @@ export class Simulation {
     if (joy.stargazing) {
       this.addThought(c, 'stargazed');
     }
+    // What stays with them: a fine piece well looked at, a good soak, tea in company, a chapter or two.
+    const def = featureDef(this.world.feature[job.target]);
+    if (TICKS_PER_HOUR * 2 - job.wait >= LASTING_TICKS) {
+      const quality = def.art ? (this.artworks.get(job.target)?.quality ?? 0) : 0;
+      if (quality >= EXCELLENT) {
+        this.addThought(c, quality >= MASTERWORK ? 'aweOfMasterwork' : 'movedByArt');
+      }
+      if (def.burns) {
+        this.addThought(c, 'hotSoak');
+      }
+      if (def.serves && job.made && job.progress > 0) {
+        this.addThought(c, 'tookTea');
+      }
+      if (def.books) {
+        this.addThought(c, 'goodRead');
+      }
+    }
     const room = this.roomAt(c.tile);
-    if (room && (room.role === 'Recreation room' || room.role === 'Gallery') && room.impressiveness >= NICE_ROOM) {
+    if (room && REC_ROOMS.has(room.role) && room.impressiveness >= NICE_ROOM) {
       this.addThought(c, 'niceRecRoom');
     }
     this.endJob(c);
@@ -7531,14 +7633,23 @@ export class Simulation {
 
   // Whether a bookshelf stands within reach of this research bench (one is enough; more don't add).
   public booksBeside(bench: number): boolean {
+    return this.within(bench, BOOKS_REACH, (def) => def.books);
+  }
+
+  // Whether a tool cabinet stands within reach of this bench (one is enough, as with the books).
+  public toolsBeside(bench: number): boolean {
+    return this.within(bench, BOOKS_REACH, (def) => def.toolRack);
+  }
+
+  private within(tile: number, reach: number, test: (def: FeatureDef) => boolean): boolean {
     const w = this.world;
-    const x = w.xOf(bench);
-    const y = w.yOf(bench);
-    for (let dy = -BOOKS_REACH; dy <= BOOKS_REACH; dy++) {
-      for (let dx = -BOOKS_REACH; dx <= BOOKS_REACH; dx++) {
+    const x = w.xOf(tile);
+    const y = w.yOf(tile);
+    for (let dy = -reach; dy <= reach; dy++) {
+      for (let dx = -reach; dx <= reach; dx++) {
         if (w.inBounds(x + dx, y + dy)) {
           const f = w.feature[w.idx(x + dx, y + dy)];
-          if (f !== NONE && featureDef(f).books) {
+          if (f !== NONE && test(featureDef(f))) {
             return true;
           }
         }
@@ -9365,13 +9476,19 @@ export const OBJECTIVES: ObjectiveDef[] = [
     id: 'instrument',
     label: 'Build a musical instrument',
     phase: 5,
-    check: (s) => s.countBuilt((f) => !!featureDef(f).joy?.instrument) > 0,
+    check: (s) => s.countBuilt((f) => featureDef(f).joy?.kind === 'music') > 0,
   },
   {
     id: 'concert',
     label: 'Hold a concert (a player with Artistic 6+, in the evening)',
     phase: 5,
     check: (s) => (s.stats.concerts ?? 0) > 0,
+  },
+  {
+    id: 'play',
+    label: 'Put on a play (research Theatre)',
+    phase: 5,
+    check: (s) => (s.stats.plays ?? 0) > 0,
   },
   {
     id: 'feast',
@@ -9401,19 +9518,19 @@ export const OBJECTIVES: ObjectiveDef[] = [
   },
   {
     id: 'sculpture',
-    label: 'Carve a sculpture (Art work)',
+    label: 'Make a work of art (Art work)',
     phase: 5,
     check: (s) => (s.stats.sculptures ?? 0) > 0,
   },
   {
     id: 'fineArt',
-    label: 'Carve an excellent sculpture or a masterwork',
+    label: 'Make an excellent work of art or a masterwork',
     phase: 5,
     check: (s) => (s.stats.bestArt ?? 0) >= EXCELLENT,
   },
   {
     id: 'impressiveRoom',
-    label: 'Make a room magnificent (sculptures help most)',
+    label: 'Make a room magnificent (works of art help most)',
     phase: 5,
     check: (s) => s.bestImpressiveness() >= MAGNIFICENT_ROOM,
     progress: (s) => `${Math.min(MAGNIFICENT_ROOM, s.bestImpressiveness())}/${MAGNIFICENT_ROOM}`,
@@ -9551,6 +9668,13 @@ export const OBJECTIVES: ObjectiveDef[] = [
     label: 'Craft something of masterwork quality',
     phase: 8,
     check: (s) => (s.stats.bestCraft ?? 0) >= MASTERWORK,
+  },
+  {
+    id: 'artForms',
+    label: 'Make art in four ways: carved, painted, woven, forged or glazed',
+    phase: 8,
+    check: (s) => (s.stats.artMediums?.length ?? 0) >= 4,
+    progress: (s) => `${Math.min(4, s.stats.artMediums?.length ?? 0)}/4`,
   },
   {
     id: 'thiefCaught',

@@ -260,7 +260,19 @@ const FIRE_SPREAD = 0.04;
 // In the rain, the chance per hour that a fire is put out (leaving what was burning standing).
 const RAIN_DOUSE = 2;
 // Things that don't burn when the fire under them burns out.
-const FIREPROOF = new Set(['stone', 'stoneBlocks', 'silver', 'iron', 'ironOre', 'bricks', 'clay']);
+const FIREPROOF = new Set([
+  'stone',
+  'stoneBlocks',
+  'silver',
+  'iron',
+  'ironOre',
+  'bricks',
+  'clay',
+  'pottery',
+  'glass',
+  'steel',
+  'jewelry',
+]);
 
 // Advances every fire by `hours`: burning down what's on fire, spreading to neighbours (fast in
 // a drought), scorching anyone standing in the flames. Rain stops the spread and soon puts it out.

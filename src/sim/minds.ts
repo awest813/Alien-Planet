@@ -115,7 +115,7 @@ export function inspire(sim: Simulation): boolean {
   sim.addThought(c, kind);
   const what: Record<InspirationKey, string> = {
     inspired: 'is inspired and will work faster for a day.',
-    creativeInspiration: 'has a creative spark: their next sculpture will be something special.',
+    creativeInspiration: 'has a creative spark: their next work of art will be something special.',
     tamingInspiration: 'feels a way with animals today: their next taming will surely work.',
     teachingInspiration: 'is in a teaching mood: the children around them will learn fast.',
   };

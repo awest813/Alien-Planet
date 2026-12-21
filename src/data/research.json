@@ -121,7 +121,7 @@
     "key": "fineArts",
     "name": "Fine arts",
     "cost": 1200,
-    "description": "Unlocks the grand sculpture: granite and silver, the finest piece a colony can make."
+    "description": "Unlocks the grand sculpture: granite and silver, the finest sculpture a colony can plan for."
   },
   {
     "key": "instruments",
@@ -140,20 +140,20 @@
     "key": "milling",
     "name": "Milling",
     "cost": 600,
-    "description": "Unlocks the millstone, to grind grain into flour, and baking bread that keeps for a month."
+    "description": "Unlocks the millstone, to grind grain into flour, and baking bread that keeps for a month, and berry pie."
   },
   {
     "key": "pottery",
     "name": "Pottery",
     "cost": 800,
-    "description": "Unlocks the kiln, to fire clay from the riverbanks into bricks, and brick walls and floors."
+    "description": "Unlocks the kiln, to fire clay from the riverbanks into bricks and pottery, brick walls and floors, the masonry heater and the hot bath."
   },
   {
     "key": "smelting",
     "name": "Smelting",
     "cost": 1400,
     "requires": ["pottery"],
-    "description": "Unlocks the smelter, to turn iron ore into iron for tool kits, swords and mail."
+    "description": "Unlocks the smelter, to turn iron ore into iron for tool kits, swords, mail and jewelry, and the iron-bound door, the brazier and iron figures for artists."
   },
   {
     "key": "deepMining",
@@ -243,7 +243,7 @@
         "count": 40
       }
     ],
-    "description": "Steel edges on picks and axes: mining and chopping go a quarter faster."
+    "description": "Steel edges on picks and axes: mining and chopping go a quarter faster. Unlocks steel, for swords and plate armor."
   },
   {
     "key": "glassmaking",
@@ -257,7 +257,7 @@
         "count": 60
       }
     ],
-    "description": "Glass panes: a field walled in as a room gets daylight through winter, so a greenhouse with a heater in it grows all year."
+    "description": "Glass panes: a field walled in as a room gets daylight through winter, so a greenhouse with a heater in it grows all year. Unlocks glass, for windows and stained glass."
   },
   {
     "key": "doubleGlazing",
@@ -364,5 +364,36 @@
     "requires": ["engineering", "surgery"],
     "repeatable": true,
     "description": "There's always more to learn: each round makes all work a little faster (3%, up to ten rounds), and costs more than the last."
+  },
+  {
+    "key": "painting",
+    "name": "Painting",
+    "cost": 900,
+    "description": "Unlocks grinding pigments from clay and berries, framed pictures and painted vases for artists to make, and mosaic floors."
+  },
+  {
+    "key": "weaving",
+    "name": "Weaving",
+    "cost": 1000,
+    "requires": ["tailoring"],
+    "description": "Unlocks the loom: a quarter more cloth in half the time, wool coats, linen robes for hot lands, and tapestries."
+  },
+  {
+    "key": "joinery",
+    "name": "Joinery",
+    "cost": 1300,
+    "description": "Unlocks the dresser, the four-poster bed, the storage rack and the tool cabinet, which speeds crafting beside it."
+  },
+  {
+    "key": "pastimes",
+    "name": "Pastimes",
+    "cost": 800,
+    "description": "Unlocks the tea table, with berry tea to serve at it, and the billiard table."
+  },
+  {
+    "key": "theatre",
+    "name": "Theatre",
+    "cost": 1200,
+    "description": "Unlocks the stage: colonists rehearse on it, and a skilled one may put on a play for everyone in the evening."
   }
 ]
