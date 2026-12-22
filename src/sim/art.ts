@@ -1,8 +1,9 @@
 import { useInspiration } from './minds';
+import { ArtMedium } from './defs';
 import type { Simulation, StoryEntry } from './simulation';
 import { Colonist } from './types';
 
-// Works of art: how well a piece comes out, and what it shows.
+// Works of art: how well a piece comes out, what it shows, and what it gives whoever looks at it.
 
 // Sculptures use the same 0–20 quality scale (and labels) as crafted goods.
 export const EXCELLENT = 13;
@@ -19,6 +20,19 @@ export function rollQuality(sim: Simulation, c: Colonist): number {
 // How much of a sculpture's base beauty its quality brings out: 0.4 for the shoddiest, about 1.2
 // at average skill, 3 for a perfect piece.
 export const artBeauty = (quality: number): number => 0.4 + Math.max(0, Math.min(20, quality)) * 0.13;
+
+// How much a piece of this quality gives whoever stops to admire it: 1 for normal work, half as much again and more
+// for the best (a shoddy carving used to be as good an evening as a masterwork).
+export const artPull = (quality: number): number => 0.7 + Math.max(0, Math.min(20, quality)) * 0.05;
+
+// How each kind of piece is spoken of while it's being made.
+export const MAKING: Record<ArtMedium, string> = {
+  carved: 'Carving',
+  painted: 'Painting',
+  woven: 'Weaving',
+  forged: 'Forging',
+  glazed: 'Glazing',
+};
 
 // Moments from the colony's own story that a sculpture can show, newest first. Each pattern turns a
 // story entry into a title.
@@ -43,7 +57,7 @@ const SUBJECTS: [RegExp, (m: RegExpMatchArray, e: StoryEntry) => string][] = [
 
 // A title for a new piece: a moment from the colony's recent story if there's one to show,
 // otherwise a study of the artist's surroundings.
-export function titleFor(sim: Simulation, artist: Colonist): string {
+export function titleFor(sim: Simulation, artist: Colonist, medium: ArtMedium = 'carved'): string {
   const options: string[] = [];
   for (const entry of sim.storyLog.slice(-40)) {
     for (const [pattern, make] of SUBJECTS) {
@@ -57,5 +71,5 @@ export function titleFor(sim: Simulation, artist: Colonist): string {
   if (options.length > 0) {
     return sim.rng.pick(options);
   }
-  return `${artist.name}'s ${sim.season} Study`;
+  return `${artist.name}'s ${sim.season} ${medium === 'painted' ? 'Landscape' : medium === 'glazed' ? 'Light' : 'Study'}`;
 }

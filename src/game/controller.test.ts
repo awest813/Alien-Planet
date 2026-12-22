@@ -85,6 +85,52 @@ describe('alerts', () => {
     expect(troughAlert()).toBe(false);
   });
 
+  it('warn plainly when a cold snap comes in spring and there is nowhere warm', () => {
+    const { sim, w, x, y } = colony('2');
+    sim.tick = 4 * 24 * TICKS_PER_HOUR;
+    sim.syncClock();
+    expect(texts().some((t) => t.includes('nowhere warm to shelter'))).toBe(false);
+    sim.story.coldSnapUntil = sim.tick + 24 * TICKS_PER_HOUR;
+    const snap = () => alerts().find((a) => a.text.startsWith('Cold snap for'));
+    expect(snap()?.text).toContain('nowhere warm to shelter');
+    expect(snap()?.tone).toBe('danger');
+    // A closed hut with a campfire: just the reminder to keep indoors.
+    for (const i of outline(w, x + 2, y - 3, x + 7, y + 2)) {
+      w.setFeature(i, featureId('woodWall'));
+    }
+    w.setFeature(w.idx(x + 4, y + 2), featureId('door'));
+    w.setFeature(w.idx(x + 4, y), featureId('campfire'));
+    expect(snap()?.text).toMatch(/^Cold snap for \d+ more hours: keep colonists warm indoors$/);
+  });
+
+  it('warn when a colonist has nothing to wear and winter is near, and say what makes clothes', () => {
+    const { sim } = colony('2');
+    const nothingToWear = () => alerts().find((a) => a.text.includes('nothing to wear'));
+    const [bare] = sim.living();
+    bare.apparel = null;
+    // High summer: no hardship yet.
+    sim.tick = (DAYS_PER_SEASON + 2) * 24 * TICKS_PER_HOUR + 14 * TICKS_PER_HOUR;
+    sim.syncClock();
+    expect(nothingToWear()).toBeUndefined();
+    // A few days before winter: said, with the first step to clothes.
+    sim.tick = (DAYS_PER_SEASON * 3 - 3) * 24 * TICKS_PER_HOUR;
+    sim.syncClock();
+    expect(nothingToWear()?.text).toBe(
+      `${bare.name} has nothing to wear against the cold: research Tailoring to make tunics and parkas`,
+    );
+    expect(nothingToWear()?.screen).toBe('research');
+    expect(nothingToWear()?.colonist).toBe(bare.id);
+  });
+
+  it('say nothing once everyone is dead', () => {
+    const { sim } = colony('2');
+    expect(texts().length).toBeGreaterThan(0);
+    for (const c of sim.living()) {
+      c.health.dead = true;
+    }
+    expect(texts()).toEqual([]);
+  });
+
   it('warn plainly when winter is coming and there is nowhere warm', () => {
     const { sim, w, x, y } = colony('2');
     // A few days before winter.

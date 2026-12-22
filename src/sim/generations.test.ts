@@ -14,7 +14,7 @@ describe('the Generations goals', () => {
     expect(PHASE_NAMES.at(-1)).toBe('Mastery');
     const ids = OBJECTIVES.filter((o) => o.phase === 8).map((o) => o.id);
     expect(ids.at(-1)).toBe('decade');
-    expect(ids).toHaveLength(8);
+    expect(ids).toHaveLength(9);
     const sim = Simulation.newColony(9);
     for (const id of [
       'winterHarvest',
@@ -22,6 +22,7 @@ describe('the Generations goals', () => {
       'thiefCaught',
       'cleanDefence',
       'steel',
+      'artForms',
       'wealthy',
       'allResearch',
     ]) {
@@ -32,7 +33,8 @@ describe('the Generations goals', () => {
     sim.stats.thievesCaught = 1;
     sim.stats.cleanDefences = 1;
     sim.research.done.push('steelmaking');
-    for (const id of ['winterHarvest', 'masterCraft', 'thiefCaught', 'cleanDefence', 'steel']) {
+    sim.stats.artMediums = ['carved', 'painted', 'woven', 'forged'];
+    for (const id of ['winterHarvest', 'masterCraft', 'thiefCaught', 'cleanDefence', 'steel', 'artForms']) {
       expect(goal(id).check(sim)).toBe(true);
     }
   });

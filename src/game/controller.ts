@@ -2,7 +2,9 @@ import { inAbout } from '../sim/arrivals';
 import { TRANSMIT_HOURS, beaconTile } from '../sim/beacon';
 import { Creature, Musician, SoundScene, Struck, Talker, WorkSound, Worker, sound } from './audio';
 import { isInstrument } from './music';
-import { impressivenessLabel } from '../sim/climate';
+import { COMFORT_MIN, impressivenessLabel } from '../sim/climate';
+import { World } from '../sim/world';
+import { favouritePastime } from '../sim/pastimes';
 import {
   BenchType,
   FACTIONS,
@@ -21,6 +23,7 @@ import {
   researchDef,
   terrainDef,
   weaponDef,
+  FEATURES,
   JOY_KIND_LABELS,
   type JoyKind,
   type ResearchDef,
@@ -48,6 +51,7 @@ import { hashSeed } from '../sim/rng';
 import { SAVE_VERSION, SaveData, deserialize, loadableVersion, serialize } from '../sim/serialize';
 import {
   BOOKS_BONUS,
+  TOOLS_BONUS,
   BOOKS_REACH,
   EARLY_HARVEST,
   MAP_SIZE,
@@ -171,6 +175,8 @@ export type ToolGroup =
   | 'floors'
   | 'furniture'
   | 'recreation'
+  | 'music'
+  | 'art'
   | 'decor'
   | 'production'
   | 'farm'
@@ -186,7 +192,9 @@ export const TOOL_GROUPS: { key: ToolGroup; label: string }[] = [
   { key: 'floors', label: 'Floors' },
   { key: 'furniture', label: 'Furniture' },
   { key: 'recreation', label: 'Recreation' },
-  { key: 'decor', label: 'Art & decor' },
+  { key: 'music', label: 'Music' },
+  { key: 'art', label: 'Art' },
+  { key: 'decor', label: 'Decor' },
   { key: 'production', label: 'Production' },
   { key: 'farm', label: 'Farm & food' },
   { key: 'power', label: 'Power' },
@@ -280,6 +288,11 @@ const AFTER_RESEARCH: Record<
     how: 'Refrigeration is researched: build an icebox, or a freezer in a sealed room.',
     tool: 'icebox',
   },
+  play: {
+    research: 'theatre',
+    how: 'Theatre is researched: build a stage. A colonist with Artistic 6 or more may put on a play there in the evening (17:00–22:00) when others are off duty.',
+    tool: 'stage',
+  },
   parkas: {
     research: 'tailoring',
     how: 'Tailoring is researched: crafters make parkas from leather. Set a target in Production.',
@@ -355,9 +368,9 @@ const GOAL_HELP: Record<string, { how: string; tool?: string; screen?: Objective
   wedding: {
     how: 'Lovers who think the world of each other may decide to marry. A fine room makes a fine wedding.',
   },
-  funeral: { how: 'Build a grave (Art & decor). The colony gathers there to lay the fallen to rest.', tool: 'grave' },
+  funeral: { how: 'Build a grave (Decor). The colony gathers there to lay the fallen to rest.', tool: 'grave' },
   memorial: {
-    how: 'Build a memorial stone (Art & decor); an artist carves it with the names of the fallen.',
+    how: 'Build a memorial stone (Art); an artist carves it with the names of the fallen.',
     tool: 'memorial',
   },
   beaconResearch: {
@@ -406,15 +419,23 @@ const GOAL_HELP: Record<string, { how: string; tool?: string; screen?: Objective
   },
   decade: { how: 'Keep going: ten years of the valley.' },
   instrument: {
-    how: 'Build a drum, flute or lute (Recreation). Colonists play it for fun, and everyone nearby enjoys the music.',
+    how: 'Build a drum, flute or lute (Music). Colonists play it for fun, and everyone nearby enjoys the music.',
     tool: 'lute',
   },
   concert: {
     how: 'A player with Artistic 6 or more may give a concert in the evening (17:00–22:00) when others are off duty. Give colonists some Recreation hours in the Schedule.',
     screen: 'schedule',
   },
+  play: {
+    how: 'Research Theatre and build a stage (Music). A colonist with Artistic 6 or more may put on a play there in the evening (17:00–22:00) when others are off duty.',
+    screen: 'research',
+  },
+  artForms: {
+    how: 'Sculptures are carved; pictures and vases painted (Painting), tapestries woven (Weaving), iron figures forged (Smelting) and stained glass glazed (Glassmaking).',
+    screen: 'research',
+  },
   sculpture: {
-    how: 'Build a sculpture (Art & decor). Colonists with Art work carve it; Artistic skill sets how well it turns out.',
+    how: 'Build a sculpture (Art), or research Painting for pictures. Colonists with Art work make it; Artistic skill sets how well it turns out.',
     tool: 'sculptureSmall',
   },
   fineArt: {
@@ -422,7 +443,7 @@ const GOAL_HELP: Record<string, { how: string; tool?: string; screen?: Objective
     screen: 'work',
   },
   impressiveRoom: {
-    how: 'Fill a room with beauty: sculptures, flower pots, banners, fine floors and furniture. Smaller rooms show it off more.',
+    how: 'Fill a room with beauty: sculptures and pictures, flower pots, banners, fine floors and furniture. Smaller rooms show it off more.',
     tool: 'sculptureLarge',
   },
   population: {
@@ -596,7 +617,21 @@ export const TOOLS: ToolDef[] = [
     'Sturdier and prettier than granite: raiders take twice as long to break through',
   ),
   build('brickWall', 'Brick wall', '', 'structure', 'Sturdy fired bricks: between granite and blocks (Pottery)'),
+  build(
+    'windowWall',
+    'Glass window',
+    '',
+    'structure',
+    'A wall that lets the light in, and much the prettiest (Glassmaking)',
+  ),
   build('door', 'Door', 'o', 'structure', 'Click a wall (or a gap in one) to make it a door'),
+  build(
+    'ironDoor',
+    'Iron-bound door',
+    '',
+    'structure',
+    'Raiders take more than three times as long to break it down as a plain door (Smelting)',
+  ),
   build(
     'roof',
     'Roof',
@@ -608,7 +643,14 @@ export const TOOLS: ToolDef[] = [
   build('woodFloor', 'Wood floor', '', 'floors', 'Faster to walk on, and a little prettier'),
   build('stoneTiles', 'Stone tiles', '', 'floors', 'Fast underfoot and handsome; made from granite blocks'),
   build('brickFloor', 'Brick floor', '', 'floors', 'A warm-coloured floor of fired bricks (Pottery)'),
-  build('carpet', 'Carpet', '', 'floors', 'The prettiest floor; woven from cloth'),
+  build('carpet', 'Carpet', '', 'floors', 'A soft, handsome floor; woven from cloth'),
+  build(
+    'mosaicFloor',
+    'Mosaic floor',
+    '',
+    'floors',
+    'The prettiest floor of all: brick chips and pigment, laid by hand (Painting)',
+  ),
   build('bridge', 'Bridge', '', 'structure', 'Walkway over shallow or deep water'),
   build(
     'fence',
@@ -627,14 +669,29 @@ export const TOOLS: ToolDef[] = [
   build('bed', 'Bed', 'e', 'furniture', 'Colonists sleep better in beds'),
   build('fineBed', 'Fine bed', '', 'furniture', 'Prettier, and colonists rest 25% faster'),
   build(
+    'posterBed',
+    'Four-poster bed',
+    '',
+    'furniture',
+    'The finest bed there is: colonists rest a third faster in it (Joinery)',
+  ),
+  build(
     'hospitalBed',
     'Hospital bed',
     '',
     'furniture',
     'Patients heal half again as fast, are tended better and catch fewer infections (Field medicine)',
   ),
+  build('dresser', 'Dresser', '', 'furniture', 'Fine joinery that makes a bedroom a good deal nicer'),
   build('table', 'Table', 'l', 'furniture', 'Colonists dislike eating without a table'),
   build('armchair', 'Armchair', '', 'furniture', 'Comfortable recreation (relaxing) and decor'),
+  build(
+    'lessonBoard',
+    'Lesson board',
+    '',
+    'furniture',
+    'Morning lessons: the most skilled grown-up (a retired elder first) teaches the children here',
+  ),
   build(
     'horseshoePin',
     'Horseshoe pin',
@@ -658,65 +715,171 @@ export const TOOLS: ToolDef[] = [
   ),
   build('cardTable', 'Card table', '', 'recreation', 'Social recreation for up to four. Alone, it is much less fun'),
   build(
-    'lessonBoard',
-    'Lesson board',
+    'skittles',
+    'Skittle lane',
     '',
     'recreation',
-    'Morning lessons: the most skilled grown-up (a retired elder first) teaches the children here',
+    'An outdoor game for up to three, by day and in the dry, under the open sky',
+  ),
+  build('swing', 'Swing', '', 'recreation', 'Outdoor fun for one, by day and in the dry, under the open sky'),
+  build('hammock', 'Hammock', '', 'recreation', 'Somewhere to laze (relaxing): quicker to lift spirits than a bench'),
+  build(
+    'hotBath',
+    'Hot bath',
+    '',
+    'recreation',
+    'Relaxing, and a long soak stays with them. Burns wood while in use (Pottery)',
+  ),
+  build(
+    'teaTable',
+    'Tea table',
+    '',
+    'recreation',
+    'Social, for up to four. With berry tea on it (made at a stove, brought by haulers) it is worth nearly half as much again',
+  ),
+  build(
+    'billiardTable',
+    'Billiard table',
+    '',
+    'recreation',
+    'The quickest fun there is, for up to four; much less so alone (Pastimes)',
   ),
   build('telescope', 'Telescope', '', 'recreation', 'Stargazing on clear nights; it must stand under the open sky'),
   build(
     'drum',
     'Drum',
     '',
-    'recreation',
+    'music',
     'Music: players train Artistic, anyone in earshot enjoys it, and a skilled player (Artistic 6) may give an evening concert',
   ),
   build(
     'flute',
     'Flute stand',
     '',
-    'recreation',
+    'music',
     'Music: players train Artistic, anyone in earshot enjoys it, and a skilled player (Artistic 6) may give an evening concert',
   ),
   build(
     'lute',
     'Lute stand',
     '',
-    'recreation',
+    'music',
     'Music: players train Artistic, anyone in earshot enjoys it, and a skilled player (Artistic 6) may give an evening concert',
   ),
   build(
     'harp',
     'Harp',
     '',
-    'recreation',
+    'music',
     'The finest instrument: listeners enjoy it a quarter more, at a concert too, and a skilled harpist can hold the whole colony',
+  ),
+  build(
+    'stage',
+    'Stage',
+    '',
+    'music',
+    'Colonists rehearse here, training Artistic; in the evening a skilled one (Artistic 6) may put on a play for everyone (Theatre)',
+  ),
+  build(
+    'easel',
+    'Sketching easel',
+    '',
+    'art',
+    'Sketching for fun (art): trains Artistic a little, so a colony can raise its own artists',
   ),
   build(
     'sculptureSmall',
     'Small sculpture',
     '',
-    'decor',
+    'art',
     'Carved by an artist (Art work): the more skilled, the more beautiful. Colonists admire it for fun',
   ),
-  build('sculptureLarge', 'Large sculpture', '', 'decor', 'A granite piece, twice the beauty of a small one'),
-  build('sculptureGrand', 'Grand sculpture', '', 'decor', 'Granite and silver: the finest piece a colony can make'),
+  build('sculptureLarge', 'Large sculpture', '', 'art', 'A granite piece, twice the beauty of a small one'),
+  build(
+    'sculptureGrand',
+    'Grand sculpture',
+    '',
+    'art',
+    'Granite and silver: the finest sculpture a colony can plan for',
+  ),
+  build(
+    'paintedPicture',
+    'Framed picture',
+    '',
+    'art',
+    'Painted by an artist (Art work) in ground pigments: the better the hand, the more it gives those who stop to look',
+  ),
+  build(
+    'paintedVase',
+    'Painted vase',
+    '',
+    'art',
+    'Pottery painted by an artist: a small piece, quick to make (Painting)',
+  ),
+  build(
+    'tapestry',
+    'Tapestry',
+    '',
+    'art',
+    'Woven by an artist from a great deal of cloth: more beautiful than a large sculpture (Weaving)',
+  ),
+  build(
+    'ironFigure',
+    'Iron figure',
+    '',
+    'art',
+    'Forged by an artist: a strong piece for a colony with iron to spare (Smelting)',
+  ),
+  build(
+    'stainedGlass',
+    'Stained glass',
+    '',
+    'art',
+    'Glazed by an artist from glass and pigment: the finest piece a colony can plan for, and it glows after dark',
+  ),
   build('flowerPot', 'Flower pot', '', 'decor', 'Pretty while in bloom; little to look at in winter'),
+  build('flowerBed', 'Flower bed', '', 'decor', 'A patch of flowers to walk through: pretty in bloom, bare in winter'),
   build('fountain', 'Stone fountain', '', 'decor', 'Handsome stonework, near a good sculpture, that needs no artist'),
   build('grave', 'Grave', '', 'decor', 'A resting place: the colony holds a funeral here for someone who has died'),
   build(
     'memorial',
     'Memorial stone',
     '',
-    'decor',
+    'art',
     'Carved by an artist (Art work) in memory of the fallen. While it stands, the fallen are remembered',
   ),
   build('banner', 'Banner', '', 'decor', 'A splash of colour for a room'),
   build('torch', 'Torch', '', 'decor', 'Lights up the dark around it; burns a little wood'),
+  build(
+    'brazier',
+    'Brazier',
+    '',
+    'decor',
+    'An iron fire basket: light and a little warmth for a yard or a hall; burns wood (Smelting)',
+  ),
   build('standingLamp', 'Standing lamp', '', 'decor', 'Steady light after dark, while the power grid is running'),
   build('stove', 'Stove', 'k', 'production', 'Cooks meals from raw food'),
-  build('craftingBench', 'Crafting bench', 'j', 'production', 'Weaves cloth and crafts bows'),
+  build(
+    'craftingBench',
+    'Crafting bench',
+    'j',
+    'production',
+    'Weaves cloth, and makes tools, clothes, weapons and more',
+  ),
+  build(
+    'loom',
+    'Loom',
+    '',
+    'production',
+    'Weaves more cloth from the same cotton or wool, in half the time, and wool coats and linen robes (Weaving)',
+  ),
+  build(
+    'toolCabinet',
+    'Tool cabinet',
+    '',
+    'production',
+    'Crafting at any bench within two tiles goes 15% faster (one is enough)',
+  ),
   build('researchBench', 'Research bench', '', 'production', 'Where colonists research new technology'),
   build('stonecutterTable', "Stonecutter's table", '', 'production', 'Cuts granite chunks into blocks for block walls'),
   build('millstone', 'Millstone', '', 'production', 'Cooks grind grain into flour here, for baking bread (Milling)'),
@@ -765,11 +928,18 @@ export const TOOLS: ToolDef[] = [
   build('icebox', 'Icebox', '', 'farm', 'Food storage that keeps food fresh while powered (50 W)'),
   build('shelf', 'Shelf', '', 'furniture', 'Storage for three stacks of one kind of item on a single tile'),
   build(
+    'storageRack',
+    'Storage rack',
+    '',
+    'furniture',
+    'Iron-braced storage for six stacks of one kind of item on a single tile',
+  ),
+  build(
     'bookshelf',
     'Bookshelf',
     '',
     'furniture',
-    'Research at a bench with a bookshelf within two tiles goes 15% faster (one is enough)',
+    'Reading for fun, which teaches a little Intellectual too. Research at a bench with one within two tiles goes 15% faster',
   ),
   build('sunLamp', 'Sun lamp', '', 'farm', 'Crops nearby grow day and night (300 W); in a heated room, all year'),
   build('woodGenerator', 'Wood generator', '', 'power', '1000 W while fuelled; haulers refuel it with wood'),
@@ -791,6 +961,13 @@ export const TOOLS: ToolDef[] = [
   ),
   build('campfire', 'Campfire', 'f', 'climate', 'Heats the room it is in; burns wood, which haulers bring'),
   build('hearth', 'Stone hearth', '', 'climate', 'A strong heater for cold winters; burns wood'),
+  build(
+    'masonryHeater',
+    'Masonry heater',
+    '',
+    'climate',
+    'Brick and clay that hold the heat: warmer than a hearth on less wood (Pottery)',
+  ),
   build('electricHeater', 'Electric heater', '', 'climate', 'Strong heater, keeps rooms at 21°C (175 W)'),
   build('airConditioner', 'Air conditioner', '', 'climate', 'Cools a room to 20°C in hot weather (200 W)'),
   build('freezer', 'Freezer unit', '', 'climate', 'Chills a room to −6°C: a walk-in freezer for food (300 W)'),
@@ -828,6 +1005,7 @@ const BENCH_NAMES: Record<BenchType, string> = {
   mill: 'millstone',
   kiln: 'kiln',
   smelter: 'smelter',
+  loom: 'loom',
 };
 
 const FOOD_KIND_NAMES: Record<string, string> = { meat: 'meat or fish', veg: 'vegetables', dairy: 'dairy' };
@@ -947,6 +1125,8 @@ export interface ColonistView {
   conditions: { label: string; value: number }[];
   // Kinds of recreation had lately, most first, e.g. "Relaxing, Outdoors".
   recentRecreation: string;
+  // The kind they love best, and whether the colony has anywhere for it.
+  favourite: { label: string; missing: boolean };
 }
 
 // Under the mouse: the tile, and the colonist there, if any.
@@ -1514,8 +1694,8 @@ export class GameController {
       { label: 'Winters survived', value: st.wintersSurvived },
       { label: 'Raids repelled', value: st.raidsRepelled },
       { label: 'Research completed', value: sim.research.done.length },
-      { label: 'Sculptures carved', value: st.sculptures ?? 0 },
-      { label: 'Concerts given', value: st.concerts ?? 0 },
+      { label: 'Works of art made', value: st.sculptures ?? 0 },
+      { label: 'Concerts and plays given', value: (st.concerts ?? 0) + (st.plays ?? 0) },
       { label: 'Weddings', value: st.weddings ?? 0 },
       { label: 'Children born', value: st.births ?? 0 },
       { label: 'Legendary works', value: st.legends ?? 0 },
@@ -2790,6 +2970,25 @@ export class GameController {
     return lines.length > 0 ? lines.join('. ') : null;
   }
 
+  // What they love doing best, and whether the colony has built anything for it (walks are always to be had). The
+  // kinds built are worked out again only when buildings change.
+  private pastimes = { world: null as World | null, version: -1, kinds: new Set<JoyKind>() };
+
+  private favouriteOf(c: Colonist): ColonistView['favourite'] {
+    const { world } = this.sim;
+    if (this.pastimes.world !== world || this.pastimes.version !== world.featureVersion) {
+      const kinds = new Set<JoyKind>(['outdoor']);
+      for (const def of FEATURES) {
+        if (def.joy && !kinds.has(def.joy.kind) && this.sim.countBuilt((f) => f === def.id) > 0) {
+          kinds.add(def.joy.kind);
+        }
+      }
+      this.pastimes = { world, version: world.featureVersion, kinds };
+    }
+    const kind = favouritePastime(c);
+    return { label: JOY_KIND_LABELS[kind], missing: !this.pastimes.kinds.has(kind) };
+  }
+
   // The dead don't change, but every one was built over again five times a second, thoughts, skills and all: by a
   // colony's thirtieth year, more of the interface's work than the living. Kept until the colony's makeup changes
   // (a death, a birth, a load: their family and who they knew among the living are part of it).
@@ -2989,6 +3188,7 @@ export class GameController {
             carrying: c.carrying && `${c.carrying.count} ${itemDef(c.carrying.item).name.toLowerCase()}`,
             skills: { ...c.skills },
             needs: { ...c.needs },
+            favourite: this.favouriteOf(c),
             recentRecreation: (Object.entries(c.recentJoy) as [JoyKind, number][])
               .filter(([, amount]) => amount >= 0.05)
               .sort((a, b) => b[1] - a[1])
@@ -3244,6 +3444,11 @@ export class GameController {
     const sim = this.sim;
     const w = sim.world;
     const alerts: Alert[] = [];
+    // Nobody left, at home or away: nothing to ask of anyone. (Behind the fallen colony's summary, it still said to
+    // pick a research project, build a stockpile out by the far items and weave cloth for the blueprints.)
+    if (sim.headcount() === 0) {
+      return alerts;
+    }
     const raiders = sim.enemies.filter((e) => !e.fleeing).length;
     // The signal beacon and its ship.
     const beacon = beaconTile(sim);
@@ -3443,10 +3648,11 @@ export class GameController {
       .buildingTiles()
       .filter((i) => featureDef(w.feature[i]).burns && featureDef(w.feature[i]).heater > 0 && w.fuel[i] <= 0);
     // Burning through the woodpile: warn while there's still time to chop more.
-    // Fires that burn all the time (a kiln or smelter only burns while it's worked).
-    const burning = sim
-      .buildingTiles()
-      .filter((i) => featureDef(w.feature[i]).burns && !featureDef(w.feature[i]).workbench && w.fuel[i] > 0);
+    // Fires that burn all the time (a kiln or smelter only burns while it's worked, a bath while it's used).
+    const burning = sim.buildingTiles().filter((i) => {
+      const def = featureDef(w.feature[i]);
+      return def.burns && !def.workbench && !def.joy && w.fuel[i] > 0;
+    });
     const perDay = burning.reduce((sum, i) => sum + featureDef(w.feature[i]).burns!.perDay, 0);
     let woodLow = -1;
     if (cold.length === 0 && perDay > 0 && this.availableStock(itemId('wood')) < perDay * 3) {
@@ -3551,7 +3757,8 @@ export class GameController {
         const room = sim.roomAt(i);
         return !!room && room.enclosed;
       });
-    if (!warmRoom && sim.living().length > 0 && (sim.season === 'Winter' || (untilWinter > 0 && untilWinter <= 6))) {
+    const shelterless = !warmRoom && sim.living().length > 0;
+    if (shelterless && (sim.season === 'Winter' || (untilWinter > 0 && untilWinter <= 6))) {
       alerts.push({
         text:
           sim.season === 'Winter'
@@ -3595,10 +3802,19 @@ export class GameController {
     if (coldSnapOn(sim)) {
       // (How long, as the heat wave says.)
       const hours = Math.max(1, Math.ceil(((sim.story.coldSnapUntil ?? 0) - sim.tick) / TICKS_PER_HOUR));
-      alerts.push({
-        text: `Cold snap for ${hours} more ${hours === 1 ? 'hour' : 'hours'}: keep colonists warm indoors`,
-        tone: 'warn',
-      });
+      const forHours = `Cold snap for ${hours} more ${hours === 1 ? 'hour' : 'hours'}`;
+      // With nowhere warm, a spring or early autumn snap freezes a colony in a night, and "keep them indoors" said
+      // nothing of there being no indoors: the same plain word as winter's. (In or near winter, that one says it.)
+      const winterSaysIt = sim.season === 'Winter' || (untilWinter > 0 && untilWinter <= 6);
+      alerts.push(
+        shelterless && !winterSaysIt
+          ? {
+              text: `${forHours} and nowhere warm to shelter: build an enclosed room with a campfire before the colonists freeze`,
+              tone: 'danger',
+              tool: 'campfire',
+            }
+          : { text: `${forHours}: keep colonists warm indoors`, tone: 'warn' },
+      );
     }
     if (heatWaveOn(sim)) {
       const hours = Math.ceil(((sim.story.heatWaveUntil ?? 0) - sim.tick) / TICKS_PER_HOUR);
@@ -3698,6 +3914,39 @@ export class GameController {
         text: `It's ${Math.round(sim.temperatureAt(coldInside[0].tile))}°C in the ${room?.role.toLowerCase() ?? 'room'} and colonists are getting dangerously cold: add a campfire or a hearth, or make parkas`,
         tone: 'danger',
         colonist: coldInside[0].id,
+      });
+    }
+    // Clothes wear out and fall apart: once, in the log ("Bryn's tunic fell apart"), and then nothing. A colony gone
+    // naked by its fourth winter froze to the last colonist beside its fires. Said while it matters: in the cold, or
+    // with winter close (in a summer heat, nothing to wear is no hardship).
+    const naked = sim.living().filter((c) => !c.apparel);
+    if (
+      naked.length > 0 &&
+      (sim.season === 'Winter' || (untilWinter > 0 && untilWinter <= 6) || sim.outdoorTemperature() < COMFORT_MIN)
+    ) {
+      const who =
+        naked.length === 1
+          ? `${naked[0].name} has`
+          : naked.length === 2
+            ? `${naked[0].name} and ${naked[1].name} have`
+            : `${naked[0].name} and ${naked.length - 1} others have`;
+      const tailoring = sim.isResearched('tailoring');
+      const bench = sim.countBuilt((f) => featureDef(f).workbench === 'crafting') > 0;
+      alerts.push({
+        text: `${who} nothing to wear against the cold: ${
+          !tailoring
+            ? 'research Tailoring to make tunics and parkas'
+            : !bench
+              ? 'build a crafting bench to make tunics and parkas'
+              : 'make tunics or parkas (Production)'
+        }`,
+        tone: 'danger',
+        colonist: naked[0].id,
+        ...(!tailoring
+          ? { screen: 'research' as const }
+          : !bench
+            ? { tool: 'craftingBench' }
+            : { screen: 'production' as const }),
       });
     }
     // The hungry, and the unhappy, each said once for all of them (one line each, "Pell is starving", "Wren is
@@ -3924,6 +4173,9 @@ export class GameController {
       iron: 'smelt iron ore in a smelter (Smelting)',
       ironOre: 'mine the rusty iron veins in the rock (M)',
       silver: 'trade with caravans',
+      pigment: 'grind clay and berries at a crafting bench (Painting)',
+      pottery: 'throw clay pots at a kiln (Pottery)',
+      glass: 'melt granite in a kiln (Glassmaking)',
     };
     for (const [item, count] of outstanding) {
       const short = count - totals[item - 1].total;
@@ -3938,7 +4190,7 @@ export class GameController {
           ironOre: 'mine',
           leather: 'hunt',
         };
-        const made = ['cloth', 'stoneBlocks', 'bricks', 'iron'].includes(def.key);
+        const made = ['cloth', 'stoneBlocks', 'bricks', 'iron', 'pigment', 'pottery', 'glass'].includes(def.key);
         alerts.push({
           text: `Blueprints need ${short} more ${def.name.toLowerCase()}${how}`,
           tone: 'warn',
@@ -4732,13 +4984,24 @@ export class GameController {
       const kinds = [def.feeds.item, ...(def.feeds.also ?? [])].map((item) => itemDef(item).name.toLowerCase());
       details.push(`Feed ${Math.floor(w.fuel[i])}/${def.feeds.capacity} (${kinds.join(', ')})`);
     }
+    if (def?.serves) {
+      const cups = Math.ceil(w.fuel[i]);
+      details.push(
+        cups > 0
+          ? `Tea on the table: ${cups} of ${def.serves.capacity} cups`
+          : 'No tea on the table: cooks dry berry tea at a stove (Production), and haulers bring it',
+      );
+    }
+    if (def?.toolRack) {
+      details.push(`Crafting at a bench within ${BOOKS_REACH} tiles goes ${Math.round(TOOLS_BONUS * 100)}% faster`);
+    }
     if (def?.burns) {
       const hours = Math.max(1, Math.round((w.fuel[i] / def.burns.perDay) * 24));
       details.push(
-        def.workbench
+        def.workbench || def.joy
           ? w.fuel[i] > 0
-            ? `Wood ${Math.ceil(w.fuel[i])}/${def.burns.capacity}, about ${hours}h of work (it burns only while worked)`
-            : 'Out of wood: no work here until haulers bring more'
+            ? `Wood ${Math.ceil(w.fuel[i])}/${def.burns.capacity}, about ${hours}h of ${def.joy ? 'use (it burns only while used)' : 'work (it burns only while worked)'}`
+            : `Out of wood: no ${def.joy ? 'use' : 'work here'} until haulers bring more`
           : w.fuel[i] > 0
             ? `Wood ${Math.ceil(w.fuel[i])}/${def.burns.capacity}, about ${hours}h left`
             : 'Out of wood: cold and dark until haulers bring more',
@@ -4845,12 +5108,15 @@ export class GameController {
       details.push(
         `${joy.kind[0].toUpperCase()}${joy.kind.slice(1)} recreation: fills the need in ${joy.hoursToFull} hours${seats > 1 ? `, ${seats} at a time` : ''}${joy.company ? ' (better in company)' : ''}`,
       );
+      if (joy.fairWeather) {
+        details.push(sim.isRoofed(i) ? 'Under a roof: it needs the open sky' : 'For dry days, while it is light');
+      }
       const users = sim.living().filter((o) => o.job?.type === 'joy' && o.job.target === i && !o.job.listening);
       const concert = sim.concert?.tile === i ? sim.concert : null;
       if (concert) {
         const audience = sim.living().filter((o) => o.job?.listening && o.job.target === i).length;
         details.push(
-          `${sim.colonists[concert.player].name} is giving a concert${audience > 0 ? `, ${audience} listening` : ''}`,
+          `${sim.colonists[concert.player].name} is ${joy.kind === 'music' ? 'giving a concert' : 'putting on a play'}${audience > 0 ? `, ${audience} ${joy.kind === 'music' ? 'listening' : 'watching'}` : ''}`,
         );
       } else if (users.length > 0) {
         details.push(`In use: ${users.map((o) => o.name).join(', ')}`);

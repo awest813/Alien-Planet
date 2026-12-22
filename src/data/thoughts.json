@@ -649,5 +649,45 @@
     "label": "A prisoner was put to death",
     "mood": -8,
     "hours": 144
+  },
+  "favouritePastime": {
+    "label": "Time for what they love best",
+    "mood": 2,
+    "hours": 12
+  },
+  "movedByArt": {
+    "label": "Moved by a work of art",
+    "mood": 3,
+    "hours": 10
+  },
+  "aweOfMasterwork": {
+    "label": "Stood before a masterwork",
+    "mood": 5,
+    "hours": 16
+  },
+  "hotSoak": {
+    "label": "Had a long hot bath",
+    "mood": 4,
+    "hours": 12
+  },
+  "tookTea": {
+    "label": "Took tea with friends",
+    "mood": 3,
+    "hours": 10
+  },
+  "goodRead": {
+    "label": "Lost in a good book",
+    "mood": 2,
+    "hours": 8
+  },
+  "gavePlay": {
+    "label": "Put on a play",
+    "mood": 6,
+    "hours": 24
+  },
+  "attendedPlay": {
+    "label": "Saw a play",
+    "mood": 5,
+    "hours": 16
   }
 }

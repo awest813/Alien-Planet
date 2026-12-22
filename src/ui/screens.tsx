@@ -150,8 +150,8 @@ const WORK_HELP: Record<WorkTypeKey, string> = {
   hunting: 'Hunting marked animals, and fishing (Animals)',
   handling: 'Taming, and tending animals in pens (Animals)',
   warden: 'Capturing the downed, feeding and talking with prisoners (Social)',
-  crafting: 'Making goods at the crafting bench, kiln, smelter and the rest (Crafting)',
-  art: 'Sculptures and the like (Artistic)',
+  crafting: 'Making goods at the crafting bench, loom, kiln, smelter and the rest (Crafting)',
+  art: 'Sculptures, pictures, tapestries and the like (Artistic)',
   research: 'Studying at the research bench (Intellectual)',
   hauling: 'Carrying things to storage, refuelling fires and generators, filling troughs',
   cleaning: 'Clearing mess and rubble indoors',
@@ -748,9 +748,13 @@ export function ProductionScreen({ onClose }: { onClose: () => void }) {
   );
 }
 
+const pickDay = (s: UiState) => s.day;
+
 export function HelpScreen({ onClose }: { onClose: () => void }) {
-  // (A welcome the first time; after that, the How to play it's opened as. Read once, as it opens.)
-  const [welcomed] = useState(() => helpSeen());
+  // (A welcome the first time; after that, the How to play it's opened as. Read once, as it opens.) Only on a colony's
+  // first day: on a new browser, a colony loaded at day 41 was welcomed and told how to get through its first night.
+  const firstDay = useUi(pickDay) <= 1;
+  const [welcomed] = useState(() => helpSeen() || !firstDay);
   return (
     <Modal title={welcomed ? 'How to play' : 'Welcome to Colony Alpha'} onClose={onClose}>
       <p>
@@ -773,10 +777,12 @@ export function HelpScreen({ onClose }: { onClose: () => void }) {
           about.
         </li>
       </ol>
-      <p className="muted">
-        First night: walls, a door and a bed for everyone before 22:00. The timber salvaged from your landing is a
-        start; a small hut (5×5) is plenty. The clock waits until you start it{TOUCH ? '' : ' (Space)'}.
-      </p>
+      {firstDay && (
+        <p className="muted">
+          First night: walls, a door and a bed for everyone before 22:00. The timber salvaged from your landing is a
+          start; a small hut (5×5) is plenty. The clock waits until you start it{TOUCH ? '' : ' (Space)'}.
+        </p>
+      )}
       <details>
         <summary>Controls</summary>
         {TOUCH ? (
@@ -921,6 +927,15 @@ export function HelpScreen({ onClose }: { onClose: () => void }) {
             in the rock give iron in a smelter.
           </li>
           <li>
+            <b>Art</b> is more than sculpture: grind clay and berries into pigment to paint pictures and vases, weave
+            tapestries, forge iron figures. The better the piece, the more colonists get from looking at it. An easel or
+            a stage trains tomorrow's artists.
+          </li>
+          <li>
+            Variety keeps people happy: mix games, music, art, reading, company and time outdoors. Skittles and swings
+            want a dry day; a <b>tea table</b> is best with berry tea on it, and a <b>hot bath</b> needs wood.
+          </li>
+          <li>
             <b>Tame</b> animals for their produce: deer give milk, muskoxen wool (spin it into cloth), grouse eggs.
             Wolves hunt deer and hares but leave people alone unless hunted themselves.
           </li>
@@ -938,7 +953,7 @@ export function HelpScreen({ onClose }: { onClose: () => void }) {
           </li>
           <li>
             Blood, rubble and tracked-in dirt make rooms uglier, spoil cooking and tending, and sour moods: give someone{' '}
-            <b>Clean</b> work to scrub it away. Sculptures show their quality: cracked when poor, silver-trimmed when
+            <b>Clean</b> work to scrub it away. Works of art show their quality: cracked when poor, silver-trimmed when
             excellent, gold for a masterwork.
           </li>
           <li>

@@ -21,6 +21,36 @@ the hardest start (see below); marriages rarely end.
 
 ## Closed in this pass
 
+- **A furnished recreation hall went mostly unused** (six colonies given a full hall, 20 days each):
+  - Colonists weighed up only the six nearest things for fun, so a few sculptures by the door hid the rest. They now
+    weigh the nearest three of every sort.
+  - The quickest fun always won, and books, tea and cards sat idle. Everyone now has a favourite pastime.
+  - A stage saw no play in 120 colony-days, and there were no concerts. Someone able to give a show now seeks one out
+    of an evening when there's been none for two days.
+  - In the same hall afterwards: 4 plays and 16 concerts, up from none and one before the favourites and shows went in.
+    Over 140 ordinary colonies of 48 days, survival, mood and recreation are level; hungry hours per colony have the
+    same median (22) and a mean up from 31 to 37, from a few bad outliers (1.6 standard errors: worth watching).
+
+- **Crafting, building, art and recreation were thin:** steel, pottery and glass were researches with little to make,
+  art was sculpture alone, and a colony past its first year had little new to build for its evenings.
+  - 24 buildings, 12 goods, 14 recipes and 5 researches: a loom and a tool cabinet; painted, glazed, woven, forged and
+    stained-glass art; books, sketching, tea, billiards, skittles, a swing, a hammock and a hot bath; and a stage for
+    plays. Finer art gives more to whoever looks at it. Two goals: put on a play, and make four forms of art.
+  - Balance, 12 colonies over 48 days, before and after: 73 survivors and no colony lost in both, mood 56.0 and 56.3,
+    recreation under 30% for 18.4% and 18.1% of hours, starving hours 369 and 411. (These scripted colonies build
+    little of the new content.) The playtest's artist now builds it: 60 playtests, no crashes or broken invariants.
+
+- **Freezing with no warning** (from 100 playtests on mixed lands, 16 days, and ten 120-day colonies: no crashes or
+  broken invariants; the colonies lost were all to hypothermia, and the balance runs on XL, desert and a Harsh
+  island lost none to it that they weren't told of):
+  - A spring cold snap (from day 3) with nowhere warm to go was only "keep colonists warm indoors": now, as winter's
+    warning says, there's nowhere warm, and the campfire is a click away.
+  - Clothes falling apart were a single line in the log, and a colony gone naked by its fourth winter froze to the
+    last colonist beside its fires. Anyone with nothing to wear is now an alert in the cold or with winter near,
+    with the next step to clothes (Tailoring, a crafting bench, or Production).
+  - `scripts/balance.ts` takes `days=` and `seeds=` as its usage line says (they were read only as the first two
+    bare numbers, and named they ran no colonies at all).
+
 - **Sports, music, settings, farming and raids** (an independent audit of each, every finding checked by running
   it; then 48-colony harness runs before and after):
   - **Farming:** crops were sown on a mild afternoon and killed by the night's frost: in a cold snap (more than

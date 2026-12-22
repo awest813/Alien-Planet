@@ -322,5 +322,54 @@
     "name": "Hay",
     "stackLimit": 75,
     "value": 0
-  }
+  },
+  { "key": "pigment", "name": "Pigment", "stackLimit": 50, "value": 5 },
+  { "key": "pottery", "name": "Pottery", "stackLimit": 25, "value": 9 },
+  { "key": "glass", "name": "Glass", "stackLimit": 50, "value": 7 },
+  { "key": "steel", "name": "Steel", "stackLimit": 50, "value": 22 },
+  { "key": "berryTea", "name": "Berry tea", "stackLimit": 50, "value": 3 },
+  {
+    "key": "cheese",
+    "name": "Cheese",
+    "stackLimit": 20,
+    "category": "meal",
+    "nutrition": 0.4,
+    "shelfLife": 40,
+    "value": 6
+  },
+  {
+    "key": "berryPie",
+    "name": "Berry pie",
+    "stackLimit": 10,
+    "category": "meal",
+    "nutrition": 0.8,
+    "shelfLife": 6,
+    "fine": true,
+    "value": 14
+  },
+  {
+    "key": "woolCoat",
+    "name": "Wool coat",
+    "stackLimit": 1,
+    "category": "apparel",
+    "apparel": { "cold": 14, "heat": -3, "wearDays": 48 },
+    "value": 80
+  },
+  {
+    "key": "linenRobe",
+    "name": "Linen robe",
+    "stackLimit": 1,
+    "category": "apparel",
+    "apparel": { "cold": 1, "heat": 12, "wearDays": 40 },
+    "value": 75
+  },
+  { "key": "steelSword", "name": "Steel sword", "stackLimit": 1, "value": 170, "weapon": "steelSword" },
+  {
+    "key": "plateArmor",
+    "name": "Steel plate armor",
+    "stackLimit": 1,
+    "value": 320,
+    "armor": { "protection": 0.65, "speed": 0.88 }
+  },
+  { "key": "jewelry", "name": "Jewelry", "stackLimit": 10, "value": 48 }
 ]

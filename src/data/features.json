@@ -1463,6 +1463,7 @@
     "key": "bookshelf",
     "name": "Bookshelf",
     "beauty": 2,
+    "joy": { "activity": "Reading", "kind": "reading", "hoursToFull": 2.75, "seats": 2, "practice": "research" },
     "books": true,
     "build": {
       "cost": [
@@ -1517,6 +1518,353 @@
     "build": {
       "cost": [],
       "work": 20
+    }
+  },
+  {
+    "key": "loom",
+    "name": "Loom",
+    "workbench": "loom",
+    "research": "weaving",
+    "build": { "cost": [{ "item": "wood", "count": 40 }], "work": 200 }
+  },
+  {
+    "key": "toolCabinet",
+    "name": "Tool cabinet",
+    "beauty": 1,
+    "toolRack": true,
+    "research": "joinery",
+    "build": {
+      "cost": [
+        { "item": "wood", "count": 25 },
+        { "item": "iron", "count": 4 }
+      ],
+      "work": 180
+    }
+  },
+  {
+    "key": "storageRack",
+    "name": "Storage rack",
+    "passable": true,
+    "moveCost": 1.2,
+    "shelf": 6,
+    "research": "joinery",
+    "build": {
+      "cost": [
+        { "item": "wood", "count": 30 },
+        { "item": "iron", "count": 6 }
+      ],
+      "work": 200
+    }
+  },
+  {
+    "key": "dresser",
+    "name": "Dresser",
+    "beauty": 5,
+    "research": "joinery",
+    "build": { "cost": [{ "item": "wood", "count": 35 }], "work": 220 }
+  },
+  {
+    "key": "posterBed",
+    "name": "Four-poster bed",
+    "passable": true,
+    "moveCost": 1.5,
+    "bed": true,
+    "beauty": 7,
+    "restGain": 1.35,
+    "research": "joinery",
+    "build": {
+      "cost": [
+        { "item": "wood", "count": 45 },
+        { "item": "cloth", "count": 25 }
+      ],
+      "work": 420
+    }
+  },
+  {
+    "key": "ironDoor",
+    "name": "Iron-bound door",
+    "passable": true,
+    "moveCost": 1.5,
+    "blocksRoom": true,
+    "door": true,
+    "research": "smelting",
+    "build": {
+      "cost": [
+        { "item": "wood", "count": 12 },
+        { "item": "iron", "count": 6 }
+      ],
+      "work": 360
+    }
+  },
+  {
+    "key": "masonryHeater",
+    "name": "Masonry heater",
+    "heater": 28,
+    "beauty": 2,
+    "research": "pottery",
+    "burns": { "item": "wood", "capacity": 60, "perDay": 11 },
+    "build": {
+      "cost": [
+        { "item": "bricks", "count": 30 },
+        { "item": "clay", "count": 6 }
+      ],
+      "work": 320
+    }
+  },
+  {
+    "key": "brazier",
+    "name": "Brazier",
+    "beauty": 3,
+    "heater": 8,
+    "research": "smelting",
+    "light": { "radius": 4.5, "color": "#ff9a4a", "flicker": true },
+    "burns": { "item": "wood", "capacity": 20, "perDay": 5 },
+    "build": { "cost": [{ "item": "iron", "count": 5 }], "work": 140 }
+  },
+  {
+    "key": "windowWall",
+    "name": "Glass window",
+    "blocksRoom": true,
+    "beauty": 3,
+    "research": "glassmaking",
+    "build": {
+      "cost": [
+        { "item": "glass", "count": 4 },
+        { "item": "wood", "count": 3 }
+      ],
+      "work": 220
+    }
+  },
+  {
+    "key": "mosaicFloor",
+    "name": "Mosaic floor",
+    "layer": "floor",
+    "passable": true,
+    "moveCost": 0.8,
+    "beauty": 1.2,
+    "research": "painting",
+    "build": {
+      "cost": [
+        { "item": "bricks", "count": 1 },
+        { "item": "pigment", "count": 1 }
+      ],
+      "work": 110
+    }
+  },
+  {
+    "key": "flowerBed",
+    "name": "Flower bed",
+    "passable": true,
+    "moveCost": 1.4,
+    "beauty": 2,
+    "flowers": true,
+    "build": { "cost": [{ "item": "wood", "count": 4 }], "work": 70 }
+  },
+  {
+    "key": "paintedPicture",
+    "name": "Framed picture",
+    "beauty": 6,
+    "art": true,
+    "medium": "painted",
+    "joy": { "activity": "Admiring a picture", "kind": "art", "hoursToFull": 2.75, "seats": 2 },
+    "research": "painting",
+    "build": {
+      "cost": [
+        { "item": "wood", "count": 8 },
+        { "item": "cloth", "count": 4 },
+        { "item": "pigment", "count": 4 }
+      ],
+      "work": 700
+    },
+    "value": 190
+  },
+  {
+    "key": "paintedVase",
+    "name": "Painted vase",
+    "beauty": 4,
+    "art": true,
+    "medium": "painted",
+    "joy": { "activity": "Admiring a vase", "kind": "art", "hoursToFull": 3.25, "seats": 1 },
+    "research": "painting",
+    "build": {
+      "cost": [
+        { "item": "pottery", "count": 2 },
+        { "item": "pigment", "count": 2 }
+      ],
+      "work": 400
+    },
+    "value": 110
+  },
+  {
+    "key": "tapestry",
+    "name": "Tapestry",
+    "beauty": 9,
+    "art": true,
+    "medium": "woven",
+    "joy": { "activity": "Admiring a tapestry", "kind": "art", "hoursToFull": 2.5, "seats": 3 },
+    "research": "weaving",
+    "build": {
+      "cost": [
+        { "item": "cloth", "count": 24 },
+        { "item": "wood", "count": 4 }
+      ],
+      "work": 1100
+    },
+    "value": 310
+  },
+  {
+    "key": "ironFigure",
+    "name": "Iron figure",
+    "beauty": 11,
+    "art": true,
+    "medium": "forged",
+    "joy": { "activity": "Admiring an iron figure", "kind": "art", "hoursToFull": 2.25, "seats": 3 },
+    "research": "smelting",
+    "build": { "cost": [{ "item": "iron", "count": 14 }], "work": 1500 },
+    "value": 430
+  },
+  {
+    "key": "stainedGlass",
+    "name": "Stained glass",
+    "beauty": 18,
+    "art": true,
+    "medium": "glazed",
+    "light": { "radius": 2, "color": "#d8a0ff" },
+    "joy": { "activity": "Admiring the stained glass", "kind": "art", "hoursToFull": 1.75, "seats": 4 },
+    "research": "glassmaking",
+    "build": {
+      "cost": [
+        { "item": "glass", "count": 14 },
+        { "item": "pigment", "count": 8 },
+        { "item": "iron", "count": 4 }
+      ],
+      "work": 2400
+    },
+    "value": 950
+  },
+  {
+    "key": "easel",
+    "name": "Sketching easel",
+    "beauty": 1,
+    "joy": {
+      "activity": "Sketching",
+      "kind": "art",
+      "hoursToFull": 2.75,
+      "practice": "artistic",
+      "seats": 1,
+      "beside": true
+    },
+    "build": {
+      "cost": [
+        { "item": "wood", "count": 12 },
+        { "item": "cloth", "count": 2 }
+      ],
+      "work": 100
+    }
+  },
+  {
+    "key": "teaTable",
+    "name": "Tea table",
+    "beauty": 2,
+    "serves": { "item": "berryTea", "capacity": 12 },
+    "joy": { "activity": "Taking tea", "kind": "social", "hoursToFull": 2.25, "seats": 4, "company": true },
+    "research": "pastimes",
+    "build": {
+      "cost": [
+        { "item": "wood", "count": 20 },
+        { "item": "pottery", "count": 1 }
+      ],
+      "work": 160
+    }
+  },
+  {
+    "key": "billiardTable",
+    "name": "Billiard table",
+    "beauty": 4,
+    "joy": { "activity": "Playing billiards", "kind": "gaming", "hoursToFull": 1.25, "seats": 4, "company": true },
+    "research": "pastimes",
+    "build": {
+      "cost": [
+        { "item": "wood", "count": 40 },
+        { "item": "cloth", "count": 10 },
+        { "item": "stoneBlocks", "count": 6 }
+      ],
+      "work": 320
+    }
+  },
+  {
+    "key": "skittles",
+    "name": "Skittle lane",
+    "beauty": 1,
+    "joy": {
+      "activity": "Playing skittles",
+      "kind": "outdoor",
+      "hoursToFull": 1.75,
+      "seats": 3,
+      "company": true,
+      "fairWeather": true
+    },
+    "build": { "cost": [{ "item": "wood", "count": 18 }], "work": 110 }
+  },
+  {
+    "key": "swing",
+    "name": "Swing",
+    "passable": true,
+    "moveCost": 1.5,
+    "beauty": 1,
+    "joy": { "activity": "On the swing", "kind": "outdoor", "hoursToFull": 2.25, "fairWeather": true },
+    "build": {
+      "cost": [
+        { "item": "wood", "count": 15 },
+        { "item": "leather", "count": 2 }
+      ],
+      "work": 90
+    }
+  },
+  {
+    "key": "hammock",
+    "name": "Hammock",
+    "passable": true,
+    "moveCost": 1.5,
+    "beauty": 1,
+    "joy": { "activity": "Lazing in a hammock", "kind": "relaxing", "hoursToFull": 2.25 },
+    "build": {
+      "cost": [
+        { "item": "wood", "count": 8 },
+        { "item": "cloth", "count": 8 }
+      ],
+      "work": 100
+    }
+  },
+  {
+    "key": "hotBath",
+    "name": "Hot bath",
+    "passable": true,
+    "moveCost": 1.8,
+    "beauty": 3,
+    "burns": { "item": "wood", "capacity": 16, "perDay": 24 },
+    "joy": { "activity": "Soaking in a hot bath", "kind": "relaxing", "hoursToFull": 1.5 },
+    "research": "pottery",
+    "build": {
+      "cost": [
+        { "item": "bricks", "count": 20 },
+        { "item": "clay", "count": 6 }
+      ],
+      "work": 280
+    }
+  },
+  {
+    "key": "stage",
+    "name": "Stage",
+    "beauty": 3,
+    "joy": { "activity": "Rehearsing a play", "kind": "art", "hoursToFull": 2, "instrument": true },
+    "research": "theatre",
+    "build": {
+      "cost": [
+        { "item": "wood", "count": 45 },
+        { "item": "cloth", "count": 12 }
+      ],
+      "work": 360
     }
   }
 ]

@@ -78,12 +78,16 @@ const WARES: [string, number, number][] = [
   ['tunic', 0, 2],
   ['parka', 0, 2],
   ['recurveBow', 0, 1],
+  ['pigment', 0, 12],
+  ['cheese', 0, 10],
 ];
 // Finer goods they bring once the colony has been around a while and has silver to spend.
 const LATER_WARES: [string, number, number][] = [
   ['fineMeal', 0, 8],
   ['toolKit', 0, 2],
   ['iron', 0, 15],
+  ['pottery', 0, 8],
+  ['jewelry', 0, 2],
   ['crossbow', 0, 1],
   ['scaleArmor', 0, 1],
 ];
@@ -101,6 +105,7 @@ const HILL_WARES: [string, number, number][] = [
   ['recurveBow', 0, 1],
 ];
 const HILL_LATER_WARES: [string, number, number][] = [
+  ['steel', 0, 6],
   ['ironSword', 0, 1],
   ['ironMail', 0, 1],
   ['crossbow', 0, 1],

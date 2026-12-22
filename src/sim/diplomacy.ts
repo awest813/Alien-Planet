@@ -106,6 +106,9 @@ const COMMISSIONS: [string, number][] = [
   ['longbow', 1],
   ['bricks', 25],
   ['ironSword', 1],
+  ['pottery', 6],
+  ['woolCoat', 1],
+  ['jewelry', 2],
 ];
 
 // Below this the friendly faction won't ask (or trade, or send anything).

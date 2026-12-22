@@ -858,11 +858,14 @@ kbd {
   padding: 3px 10px;
 }
 
-/* Twelve tabs and the two map buttons in one row: under 1180px the map buttons show only their icons (at
+/* Fourteen tabs and the two map buttons in one row: under 1180px the map buttons show only their icons (at
    1366×768 and 125%, a Chromebook's, Temperature had wrapped to a second row). */
 @media (max-width: 1180px) {
   .arch-tabs .arch-word {
     display: none;
+  }
+  .arch-tabs button {
+    padding-inline: 7px;
   }
 }
 
@@ -1288,6 +1291,15 @@ button.brush.active {
   grid-template-columns: repeat(5, 1fr);
 }
 
+/* Five across: the name on one line, the description a touch tighter so the cards aren't a tall column of words. */
+.difficulties.five b {
+  white-space: nowrap;
+}
+
+.difficulties.five button {
+  padding: 6px;
+}
+
 /* The chosen option's description, under its group: only on a phone, where the cards show just their names. */
 .choice-note {
   display: none;
@@ -1392,11 +1404,6 @@ button.brush.active {
     grid-template-columns: minmax(0, 260px) 1fr minmax(0, 240px);
   }
 
-  /* Keep food and power; the other item counts are under "All items". */
-  .tb-resources .res:not(.power):not(.food) {
-    display: none;
-  }
-
   /* Tool buttons drop their key badges to fit; the hint line still says what each tool does. */
   .arch-tools kbd {
     display: none;
@@ -1409,6 +1416,21 @@ button.brush.active {
   .arch-tools button {
     padding: 3px 7px;
     font-size: 12px;
+  }
+}
+
+/* Under 1100px the top bar takes two rows (the clock and counts, then the screens): room for the item counts, which
+   were all hidden here (only food showed, and half a row stood empty). Just above a phone's width, two of them, or
+   the first row wrapped onto a third; within a few pixels of it, one. */
+@media (min-width: 721px) and (max-width: 840px) {
+  .tb-resources > .res-item:nth-child(n + 3 of .res-item) {
+    display: none;
+  }
+}
+
+@media (min-width: 721px) and (max-width: 735px) {
+  .tb-resources > .res-item:nth-child(n + 2 of .res-item) {
+    display: none;
   }
 }
 
@@ -1581,6 +1603,12 @@ button.link:focus-visible {
   }
 }
 
+/* The same by the interface's own height, at Large or Huge (see App: the media query sees the window's). */
+.ui.short .minimap canvas {
+  width: 104px;
+  height: 104px;
+}
+
 .minimap-head {
   display: flex;
   align-items: center;
@@ -1603,6 +1631,11 @@ button.link:focus-visible {
   .minimap-toggle {
     display: none;
   }
+}
+
+.ui.cramped .minimap,
+.ui.cramped .minimap-toggle {
+  display: none;
 }
 
 @media (max-width: 560px) {

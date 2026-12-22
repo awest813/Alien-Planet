@@ -578,6 +578,47 @@ function play(player: number): Report {
               }
             }
           }
+          // Then the rest of what there is for art and fun, with the learning and the goods for it: a patron's gift,
+          // so sixteen days are enough to see it all built and used.
+          if (hour === 72) {
+            sim.research.done.push(
+              ...['painting', 'weaving', 'pastimes', 'theatre', 'joinery', 'pottery'].filter(
+                (k) => !sim.isResearched(k),
+              ),
+            );
+            const home = sim.homeTile();
+            if (home !== undefined) {
+              for (const [key, count] of [
+                ['pigment', 20],
+                ['cloth', 80],
+                ['pottery', 6],
+                ['bricks', 40],
+                ['clay', 30],
+                ['wood', 200],
+              ] as const) {
+                w().dropItemNear(home, itemId(key), count);
+              }
+            }
+          }
+          if (hour === 80 || hour === 160) {
+            for (const key of [
+              'paintedPicture',
+              'paintedVase',
+              'tapestry',
+              'easel',
+              'bookshelf',
+              'teaTable',
+              'skittles',
+              'swing',
+              'hammock',
+              'hotBath',
+              'stage',
+              'loom',
+              'flowerBed',
+            ]) {
+              placeOne(sim, avoid, key);
+            }
+          }
           break;
         case 'warden':
           if (hour === 36) {

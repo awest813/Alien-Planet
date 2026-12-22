@@ -17,6 +17,7 @@ import { PHASE_NAMES, START_HOUR, TICKS_PER_HOUR } from '../sim/simulation';
 import type { Stance } from '../sim/types';
 import { STORAGE_GROUPS, StockpilePriority } from '../sim/world';
 import { DRAFT_AGE } from '../sim/lifespans';
+import { MAX_SKILL } from '../sim/skills';
 import { featureDef, itemDef } from '../sim/defs';
 import { Bar, arrowKeys, fields, moodColor, useBodyFlag, useHover, useUi } from './common';
 
@@ -658,6 +659,10 @@ function OverviewTab({ c }: { c: ColonistView }) {
       <div className="muted" title="Kinds of recreation they've had in the last few days">
         Recent recreation: {c.recentRecreation || 'none'}
       </div>
+      <div className="muted" title="They get more from this kind of recreation, and it lifts their mood for half a day">
+        Loves: {c.favourite.label}
+        {c.favourite.missing && ' (nothing here for it yet)'}
+      </div>
       <h4>Mood {c.mood}</h4>
       {c.thoughts.length === 0 && <div className="muted">No strong feelings.</div>}
       {thoughts.map((t) => (
@@ -700,7 +705,6 @@ function HealthTab({ c }: { c: ColonistView }) {
   return (
     <>
       {healthy && <div className="muted">Healthy.</div>}
-      {c.healthNote && <div className="muted small">{c.healthNote}.</div>}
       {c.needs.food <= 0 && !c.dead && <div className="bad">Starving: works and walks slower until they eat.</div>}
       {c.injuries.map((injury, index) => (
         <div key={index} className="row-line">
@@ -747,6 +751,9 @@ function HealthTab({ c }: { c: ColonistView }) {
           <span className="num">{Math.round(c.bloodLoss * 100)}%</span>
         </div>
       )}
+      {/* Under what it sums up: above them, "Works at 95% of their pace while it lasts" came before the hypothermia
+          it was about. */}
+      {c.healthNote && <div className="muted small">{c.healthNote}.</div>}
       {c.disease && (
         <>
           <h4>
@@ -827,13 +834,21 @@ function SkillsTab({ c }: { c: ColonistView }) {
         <div
           key={s.key}
           className="stat"
-          title={s.passion === 2 ? 'Burning passion: learns fast' : s.passion === 1 ? 'Interested: learns faster' : ''}
+          title={`${s.label} ${s.level} of ${MAX_SKILL}${s.level < MAX_SKILL ? `, ${Math.round(s.progress * 100)}% of the way to ${s.level + 1}` : ''}${
+            s.passion === 2 ? ' · Burning passion: learns fast' : s.passion === 1 ? ' · Interested: learns faster' : ''
+          }`}
         >
           <span>
             {s.label}
             {s.passion > 0 && <span className="passion">{s.passion === 2 ? ' ★★' : ' ★'}</span>}
           </span>
-          <Bar value={s.progress} color="#8fc3ff" label={`${s.label} progress`} />
+          {/* The level out of the most there is, the way on to the next filling the rest: the bar was only the way on,
+              so Construction 4, nearly 5, outran Plants 14 just begun. */}
+          <Bar
+            value={Math.min(1, (s.level + (s.level < MAX_SKILL ? s.progress : 0)) / MAX_SKILL)}
+            color="#8fc3ff"
+            label={`${s.label} level`}
+          />
           <span className="num">{s.level}</span>
         </div>
       ))}

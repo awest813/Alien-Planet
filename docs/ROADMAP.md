@@ -12,18 +12,18 @@ health and disease, raids and manhunters, trade, wildlife and husbandry, traits 
 and a long game that lets a run end on the player's terms. The in-game goals run through six phases:
 Shelter, Living, Story, Seasons, Prosperity, Legacy.
 
-| System     | Today                                                                                               |
-| ---------- | --------------------------------------------------------------------------------------------------- |
-| Recreation | Kinds (relaxing, physical, games, music, art, nature, social) with tolerance and variety thoughts.  |
-| Beauty     | Furniture, floors, sculptures by quality and flowers by season; felt within two tiles and in rooms. |
-| Hygiene    | Blood, rubble and tracked-in dirt lower beauty, spoil meals and tending, and a Clean work type.     |
-| Rooms      | Roles: bedroom, barracks, kitchen, workshop, dining room, recreation room, gallery.                 |
-| Skills     | Ten, with Artistic for sculpting and music.                                                         |
-| Social     | Chats, deep talks and insults; friends, rivals, lovers and marriage.                                |
-| Story      | Storyteller events, gatherings and festivals, story log, the signal beacon ending.                  |
-| Sound      | Made in code, off by default: instruments, concerts, ambience.                                      |
-| Prisoners  | Wounded raiders captured, held in prisoner beds and won over by wardens.                            |
-| Death      | Graves, funerals and memorials.                                                                     |
+| System     | Today                                                                                                |
+| ---------- | ---------------------------------------------------------------------------------------------------- |
+| Recreation | Kinds (relaxing, physical, games, music, art, reading, nature, social), tolerance, variety thoughts. |
+| Beauty     | Furniture, floors, sculptures by quality and flowers by season; felt within two tiles and in rooms.  |
+| Hygiene    | Blood, rubble and tracked-in dirt lower beauty, spoil meals and tending, and a Clean work type.      |
+| Rooms      | Roles: bedroom, barracks, kitchen, workshop, dining room, recreation room, gallery, library.         |
+| Skills     | Ten, with Artistic for art, music and plays.                                                         |
+| Social     | Chats, deep talks and insults; friends, rivals, lovers and marriage.                                 |
+| Story      | Storyteller events, gatherings and festivals, story log, the signal beacon ending.                   |
+| Sound      | Made in code, off by default: instruments, concerts, ambience.                                       |
+| Prisoners  | Wounded raiders captured, held in prisoner beds and won over by wardens.                             |
+| Death      | Graves, funerals and memorials.                                                                      |
 
 Balance figures are kept with each phase's results below.
 
@@ -225,7 +225,7 @@ behaviour):
 - **Funerals and graves.**
   - A death puts the colonist on a list waiting for burial. For four days after a death, while anyone lies
     unburied, everyone has "One of us lies unburied" (−2).
-  - With an empty grave (Art & decor: 10 wood), the colony holds a funeral there by day (08:00–19:00).
+  - With an empty grave (Decor: 10 wood), the colony holds a funeral there by day (08:00–19:00).
     Mourners get "Said goodbye at a funeral" (+2), and their grief thoughts fade in half the time.
   - The grave then reads "Here lies Wren, died of blood loss on day 21".
 - **Memorials.** The memorial stone (40 stone) is carved by an artist like a sculpture, with quality from

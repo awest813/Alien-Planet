@@ -14,7 +14,7 @@ import traitsJson from '../data/traits.json';
 // simulation can store the world in compact typed arrays.
 
 export type WorkType = 'mine' | 'chop' | 'forage';
-export type BenchType = 'cooking' | 'crafting' | 'stonecutting' | 'mill' | 'kiln' | 'smelter';
+export type BenchType = 'cooking' | 'crafting' | 'stonecutting' | 'mill' | 'kiln' | 'smelter' | 'loom';
 
 export interface TerrainDef {
   id: number;
@@ -97,6 +97,8 @@ export interface FeatureDef {
   beauty: number;
   // A work of art: carved by an artist (Art work), its beauty set by the quality they achieve.
   art: boolean;
+  // How a work of art is made, for the words used of it ("painted", "woven").
+  medium: ArtMedium;
   // Flowers: full beauty in bloom, little in winter.
   flowers: boolean;
   // What a work of art is worth to traders at normal quality, in silver (before their cut).
@@ -116,6 +118,8 @@ export interface FeatureDef {
   researchStation: boolean;
   // Books: research at a bench within reach of one goes faster (BOOKS_BONUS, in the simulation).
   books: boolean;
+  // A tool cabinet: crafting at a bench within reach of one goes faster (TOOLS_BONUS, in the simulation).
+  toolRack: boolean;
   // Rest gain multiplier for beds.
   restGain: number;
   power?: PowerSpec;
@@ -130,6 +134,8 @@ export interface FeatureDef {
   // A feeding trough: haulers fill it with this, and tame animals in its pen eat from it.
   // A trough's feed: its usual item, and others it takes as well.
   feeds?: { item: number; capacity: number; also?: number[] };
+  // A tea table's stock: haulers keep it topped up, and whoever sits there enjoys it more while it lasts.
+  serves?: { item: number; capacity: number };
   // A hospital bed: patients heal faster, are tended better and catch fewer infections.
   hospital: boolean;
   // Radius of a sun lamp's light (crops grow beneath it day and night).
@@ -212,6 +218,7 @@ interface RawFeature {
   table?: boolean;
   beauty?: number;
   art?: boolean;
+  medium?: string;
   flowers?: boolean;
   value?: number;
   light?: { radius: number; color: string; flicker?: boolean };
@@ -222,6 +229,7 @@ interface RawFeature {
   research?: string;
   researchStation?: boolean;
   books?: boolean;
+  toolRack?: boolean;
   restGain?: number;
   power?: { output?: number; draw?: number; storage?: number; solar?: boolean; wind?: boolean; fuel?: RawFuel };
   cooler?: { amount: number; target: number };
@@ -229,6 +237,7 @@ interface RawFeature {
   shelf?: number;
   dries?: boolean;
   feeds?: { item: string; capacity: number; also?: string[] };
+  serves?: { item: string; capacity: number };
   hospital?: boolean;
   growLight?: number;
   bridge?: boolean;
@@ -241,6 +250,9 @@ interface RawFeature {
     company?: boolean;
     stargazing?: boolean;
     instrument?: boolean;
+    fairWeather?: boolean;
+    practice?: string;
+    beside?: boolean;
   };
   harvest?: { work: string; amount: number; item: string; count: number };
   crop?: {
@@ -278,7 +290,7 @@ interface RawItem {
 
 // Kinds of recreation. Doing one kind over and over gives less each time (a later phase), so a
 // colony with variety keeps its people happier.
-export const JOY_KINDS = ['relaxing', 'gaming', 'social', 'outdoor', 'music', 'art'] as const;
+export const JOY_KINDS = ['relaxing', 'gaming', 'social', 'outdoor', 'music', 'art', 'reading'] as const;
 export type JoyKind = (typeof JOY_KINDS)[number];
 export const JOY_KIND_LABELS: Record<JoyKind, string> = {
   relaxing: 'Relaxing',
@@ -287,7 +299,17 @@ export const JOY_KIND_LABELS: Record<JoyKind, string> = {
   outdoor: 'Outdoors',
   music: 'Music',
   art: 'Art',
+  reading: 'Reading',
 };
+// How works of art are made. Each is its own craft for the goal of trying several, and its own word in the log.
+export const ART_MEDIUMS = ['carved', 'painted', 'woven', 'forged', 'glazed'] as const;
+export type ArtMedium = (typeof ART_MEDIUMS)[number];
+function artMedium(medium: string, feature: string): ArtMedium {
+  if (!(ART_MEDIUMS as readonly string[]).includes(medium)) {
+    throw new Error(`Unknown art medium "${medium}" on ${feature}`);
+  }
+  return medium as ArtMedium;
+}
 // A joy building: what the colonist is shown doing, its kind, and how long it takes to fill the need.
 export interface JoySpec {
   activity: string;
@@ -301,8 +323,13 @@ export interface JoySpec {
   stargazing: boolean;
   // Played from beside it, not by standing on it (tables with seats, instruments).
   beside: boolean;
-  // Played, not just used: trains Artistic, and anyone nearby hears it.
+  // Performed, not just used: trains Artistic, anyone nearby hears it, and a skilled hand may draw an evening
+  // audience. (A stage as well as the instruments: its kind tells a play from a concert.)
   instrument: boolean;
+  // Out of doors, by day, in the dry (a lawn game, a swing).
+  fairWeather: boolean;
+  // A skill picked up while at it, at half the pace of working at it.
+  practice?: 'artistic' | 'research';
 }
 function joyKind(kind: string, feature: string): JoyKind {
   if (!(JOY_KINDS as readonly string[]).includes(kind)) {
@@ -359,6 +386,7 @@ export const FEATURES: FeatureDef[] = (featuresJson as RawFeature[]).map((f, i) 
   table: !!f.table,
   beauty: f.beauty ?? 0,
   art: !!f.art,
+  medium: artMedium(f.medium ?? 'carved', f.key),
   flowers: !!f.flowers,
   value: f.value ?? 0,
   light: f.light && { radius: f.light.radius, color: f.light.color, flicker: !!f.light.flicker },
@@ -369,6 +397,7 @@ export const FEATURES: FeatureDef[] = (featuresJson as RawFeature[]).map((f, i) 
   research: f.research,
   researchStation: !!f.researchStation,
   books: !!f.books,
+  toolRack: !!f.toolRack,
   restGain: f.restGain ?? 1,
   power: f.power && {
     output: f.power.output ?? 0,
@@ -387,6 +416,7 @@ export const FEATURES: FeatureDef[] = (featuresJson as RawFeature[]).map((f, i) 
     capacity: f.feeds.capacity,
     also: f.feeds.also?.map(resolveItem),
   },
+  serves: f.serves && { item: resolveItem(f.serves.item), capacity: f.serves.capacity },
   hospital: !!f.hospital,
   growLight: f.growLight ?? 0,
   bridge: !!f.bridge,
@@ -399,8 +429,10 @@ export const FEATURES: FeatureDef[] = (featuresJson as RawFeature[]).map((f, i) 
     seats: f.joy.seats ?? 1,
     company: !!f.joy.company,
     stargazing: !!f.joy.stargazing,
-    beside: (f.joy.seats ?? 1) > 1 || !!f.joy.instrument,
+    beside: (f.joy.seats ?? 1) > 1 || !!f.joy.instrument || !!f.joy.beside,
     instrument: !!f.joy.instrument,
+    fairWeather: !!f.joy.fairWeather,
+    practice: f.joy.practice as JoySpec['practice'],
   },
   harvest: f.harvest && {
     work: f.harvest.work as WorkType,
@@ -469,6 +501,10 @@ const COUNTED = new Set([
   'club',
   'spear',
   'ironSword',
+  'steelSword',
+  'woolCoat',
+  'linenRobe',
+  'berryPie',
 ]);
 // "10 simple meals", "40 wood", in lower case.
 export function quantity(id: number, count: number): string {
@@ -641,9 +677,9 @@ export const COLONIST_NAMES: string[] = colonistsJson.names;
 export const COLONIST_COLORS: string[] = colonistsJson.colors;
 
 // What haulers keep a building topped up with, if anything: a generator's fuel, a fire's wood, a
-// trough's feed.
+// trough's feed, a tea table's tea.
 export const fuelOf = (def: FeatureDef): { item: number; capacity: number; also?: number[] } | undefined =>
-  def.power?.fuel ?? def.burns ?? def.feeds;
+  def.power?.fuel ?? def.burns ?? def.feeds ?? def.serves;
 
 // Which skill (and work type) a bench uses: the stove and millstone are cooking, the rest crafting.
 export const benchSkill = (bench: BenchType): 'cooking' | 'crafting' =>
