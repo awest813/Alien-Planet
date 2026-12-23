@@ -348,7 +348,7 @@ export function spawnRaid(sim: Simulation, faction: number, count: number, siege
     const party = sim.enemies.slice(-count);
     const onThem =
       !camped &&
-      sim.living().some((c) => !c.health.downed && party.some((e) => w.distance(c.tile, e.tile) <= MUSTER_ALERT + 2));
+      sim.anyoneHere((c) => !c.health.downed && party.some((e) => w.distance(c.tile, e.tile) <= MUSTER_ALERT + 2));
     const walk = onThem
       ? 0
       : walkTicks(w, centre, home, raiderTilesPerTick(def.speed * (thieves ? 1.2 : 1)), ARRIVAL_RANGE);
@@ -402,8 +402,8 @@ function targetFor(sim: Simulation, e: Enemy): Colonist | undefined {
   const ranged = range > 1;
   let best: Colonist | undefined;
   let bestScore = Infinity;
-  for (const c of sim.living()) {
-    if (c.health.downed) {
+  for (const c of sim.colonists) {
+    if (c.health.dead || c.away || c.health.downed) {
       continue;
     }
     // Out of reach on foot (behind embrasures, say): an archer still shoots at anyone in range and in
@@ -864,7 +864,7 @@ const THIEF_CARRIES = 150;
 // crop in a field or animal of the colony's it can reach, and tramples the crop or attacks the animal.
 function ravage(sim: Simulation, e: Enemy): boolean {
   const w = sim.world;
-  if (sim.living().some((c) => !c.health.downed && w.distance(c.tile, e.tile) <= RAVAGER_ALERT)) {
+  if (sim.anyoneHere((c) => !c.health.downed && w.distance(c.tile, e.tile) <= RAVAGER_ALERT)) {
     return false;
   }
   const region = sim.regionOf(e.tile);
@@ -1066,7 +1066,7 @@ function holdingAtEdge(sim: Simulation, e: Enemy): boolean {
   if (
     sim.tick >= raid.musterUntil ||
     e.hp < 1 ||
-    sim.living().some((c) => !c.health.downed && w.distance(c.tile, e.tile) <= MUSTER_ALERT) ||
+    sim.anyoneHere((c) => !c.health.downed && w.distance(c.tile, e.tile) <= MUSTER_ALERT) ||
     sim.allies.some((a) => a.hp > 0 && w.distance(a.tile, e.tile) <= MUSTER_ALERT)
   ) {
     // Coming on early: they'll be here that much sooner (the top bar and any allies go by it).
@@ -1136,7 +1136,7 @@ export function updateEnemies(sim: Simulation): void {
       // (Nobody standing is a defeat at once, whoever notices: left to the last raider, the others' leaving
       // looked like their nerve breaking, and a colony wiped out was written down as a raid repelled.)
       if (sim.raid && !sim.raid.outcome) {
-        if (!sim.living().some((c) => !c.health.downed)) {
+        if (!sim.anyoneHere((c) => !c.health.downed)) {
           sim.raid.outcome = 'overrun';
         } else if (!sim.enemies.some((o) => o !== e && o.hp > 0 && !o.fleeing)) {
           sim.raid.outcome = 'withdrew';
@@ -1202,9 +1202,9 @@ export function updateEnemies(sim: Simulation): void {
       raid.arrivedTick === undefined &&
       // (A siege party waiting in its camp hasn't arrived yet, however close the camp.)
       !besieging(sim) &&
-      fighting.some((e) => sim.living().some((c) => w.distance(e.tile, c.tile) <= ARRIVAL_RANGE))
+      fighting.some((e) => sim.anyoneHere((c) => w.distance(e.tile, c.tile) <= ARRIVAL_RANGE))
     ) {
-      const near = fighting.find((e) => sim.living().some((c) => w.distance(e.tile, c.tile) <= ARRIVAL_RANGE))!;
+      const near = fighting.find((e) => sim.anyoneHere((c) => w.distance(e.tile, c.tile) <= ARRIVAL_RANGE))!;
       raid.arrivedTick = sim.tick;
       // On a big map raiders can take hours to walk in; say when they actually get close.
       if (sim.tick - raid.startedTick > TICKS_PER_HOUR / 2) {
@@ -1877,7 +1877,7 @@ function digIn(sim: Simulation, siege: SiegeState): void {
   const occupied =
     w.tilesWith('items').has(siege.camp) ||
     sim.enemies.some((e) => e.hp > 0 && e.tile === siege.camp) ||
-    sim.living().some((c) => c.tile === siege.camp);
+    sim.anyoneHere((c) => c.tile === siege.camp);
   if (w.feature[siege.camp] === NONE && !occupied) {
     w.setFeature(siege.camp, featureId('campfire'));
     w.fuel[siege.camp] = 10;

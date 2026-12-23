@@ -233,6 +233,8 @@ export interface Colonist {
   practicedAt: Partial<Record<SkillKey, number>>;
   // Recreation had lately, by kind (in needs filled; it fades day by day).
   recentJoy: Partial<Record<JoyKind, number>>;
+  // The building they last had their fun at (its feature id; missing after a walk, and in older saves).
+  lastJoy?: number;
   // Family life over the years (all missing in older saves). The day a married couple's troubles began
   // (they may part if it lasts), and who someone was married to before they separated.
   strainedSince?: number;

@@ -499,6 +499,12 @@ export const TEA_GAIN = 1.4;
 const TEA_PER_HOUR = 1;
 // Reading or sketching for fun teaches this much of what working at it would.
 const PRACTICE_SHARE = 0.5;
+// What they did last time counts this much less when they choose again. (Kinds alone didn't do it: horseshoes and
+// chess are both games, the horseshoes quicker, so a colony with both never once sat down to chess.)
+const SAME_AGAIN = 0.65;
+// And the whim of the moment: each thing's pull comes up to this much stronger or weaker. (Always taking the best of
+// it, near-ties never came up: a hall with a bath and a horseshoe pin saw no cards or chess in a fortnight.)
+const WHIM = 0.3;
 // Fun that leaves something behind it: at it this long.
 const LASTING_TICKS = TICKS_PER_HOUR / 3;
 // How many recreation buildings a colonist weighs up: the nearest ones, and so many of any one sort.
@@ -1111,6 +1117,17 @@ export class Simulation {
   // Everyone alive and here (not away on an expedition).
   public living(): Colonist[] {
     return this.colonists.filter((c) => !c.health.dead && !c.away);
+  }
+
+  // Whether anyone alive and here passes `test`: living().some(test) without the list, for what's asked of every raider
+  // every tick (the lists alone were most of a raid's garbage).
+  public anyoneHere(test: (c: Colonist) => boolean): boolean {
+    for (const c of this.colonists) {
+      if (!c.health.dead && !c.away && test(c)) {
+        return true;
+      }
+    }
+    return false;
   }
 
   // Of `names`, those nobody in the valley goes by: a colonist (living or dead, recruited from the raiders say), a
@@ -2054,6 +2071,24 @@ export class Simulation {
       mood: THOUGHTS[key].mood,
     }));
     return [...traits, ...thoughts, ...griefThoughts(this, c)];
+  }
+
+  // What all of that comes to (the sum of thoughtsOf, without its labels: worked out for everyone every few ticks).
+  private moodFromThoughts(c: Colonist): number {
+    let sum = 0;
+    for (const key of c.traits) {
+      sum += TRAITS[key].mood ?? 0;
+    }
+    for (const key of this.situationalThoughts(c)) {
+      sum += THOUGHTS[key].mood;
+    }
+    for (const t of c.thoughts) {
+      sum += THOUGHTS[t.key].mood;
+    }
+    for (const g of griefThoughts(this, c)) {
+      sum += g.mood;
+    }
+    return sum;
   }
 
   public inMentalBreak(c: Colonist): boolean {
@@ -3072,7 +3107,7 @@ export class Simulation {
 
   private updateMood(c: Colonist): void {
     c.thoughts = c.thoughts.filter((t) => t.expires > this.tick);
-    const target = 50 + this.thoughtsOf(c).reduce((sum, t) => sum + t.mood, 0);
+    const target = 50 + this.moodFromThoughts(c);
     const clamped = Math.max(0, Math.min(100, target));
     c.mood += Math.max(-1, Math.min(1, clamped - c.mood));
 
@@ -3562,7 +3597,7 @@ export class Simulation {
         job !== 'feed' &&
         !this.windDown(c)
       ) {
-        this.endJob(c);
+        this.leaveJoy(c);
         this.startSleep(c);
       }
     }
@@ -5072,6 +5107,8 @@ export class Simulation {
       c.tile,
       (i) => w.itemType[i] === TOOL_KIT && this.regions.region[i] === region && !this.itemTaken(i, c),
       1,
+      // (A finer kit is worth a few steps more: a point of quality, two tiles.)
+      (i) => (20 - w.quality[i]) * 2,
     )[0];
     const path = kit !== undefined ? this.pathfinder.find(c.tile, [kit]) : null;
     if (kit === undefined || !path) {
@@ -6012,7 +6049,7 @@ export class Simulation {
   }
 
   // How much of an item the blueprints builders here can get at still need delivered.
-  private blueprintDemand(item: number, region: number): number {
+  public blueprintDemand(item: number, region: number): number {
     const w = this.world;
     let need = 0;
     for (const i of w.tilesWith('blueprints')) {
@@ -6179,8 +6216,10 @@ export class Simulation {
       const taint = bench === 'cooking' ? Math.min(MAX_KITCHEN_TAINT, this.messAround(job.target)) : 0;
       // (Precision tools: about two points of quality, half a grade.)
       const tools = this.isResearched('precisionTools') ? 2 : 0;
+      const hands = skill + tools + this.rng.int(-2, 2);
+      // (Finer materials lift a piece, but only the maker's hands make a masterwork.)
       const quality = rolled
-        ? Math.max(0, Math.min(20, skill + tools + this.rng.int(-2, 2)))
+        ? Math.max(0, Math.min(20, Math.max(hands, Math.min(MASTERWORK - 1, hands + recipe.finer))))
         : Math.max(0, skill - taint);
       w.dropItemNear(c.tile, product, recipe.product.count, fresh, quality);
       this.produce(product, recipe.product.count);
@@ -6388,8 +6427,10 @@ export class Simulation {
             : COMPANY_ALONE;
       const score =
         (this.appeal(c, joy.kind, company === COMPANY_ALONE) *
+          (c.lastJoy === w.feature[spot] ? SAME_AGAIN : 1) *
           company *
           this.joyPull(spot) *
+          (1 + WHIM * (2 * this.rng.next() - 1)) *
           (this.showDue(c, spot) ? SHOW_PULL : 1)) /
           joy.hoursToFull -
         w.distance(c.tile, spot) * JOY_DISTANCE_COST;
@@ -6620,8 +6661,10 @@ export class Simulation {
       // (The end of a walk.)
       if (spot < 0) {
         this.lovedIt(c, 'outdoor');
+        c.lastJoy = undefined;
       }
-      this.endJob(c);
+      // (Dusk over the skittles, cloud over the stars, the bath gone cold: it was still an evening well spent.)
+      this.leaveJoy(c);
       return;
     }
     const partners = joy.company
@@ -7022,8 +7065,32 @@ export class Simulation {
     }
   }
 
+  // Fun cut short (bedtime, nightfall, rain): what they've had of it still stays with them, if they were at it a
+  // while. (It counted for nothing: an hour and a half's chess ended by the clock was no good game at all.)
+  private leaveJoy(c: Colonist): void {
+    const job = c.job;
+    const spot = job?.type === 'joy' ? job.target : -1;
+    const joy = spot >= 0 && this.world.feature[spot] !== NONE ? featureDef(this.world.feature[spot]).joy : undefined;
+    if (
+      job &&
+      joy &&
+      !job.listening &&
+      !job.gathering &&
+      !job.telling &&
+      !job.hearing &&
+      this.concert?.player !== c.id &&
+      (joy.beside ? this.isAtWorkSpot(c, spot, false) : c.tile === spot) &&
+      TICKS_PER_HOUR * 2 - job.wait >= LASTING_TICKS
+    ) {
+      this.finishJoy(c, job, joy);
+      return;
+    }
+    this.endJob(c);
+  }
+
   // The lasting impressions of a session: a good game with company, the stars, a fine room.
   private finishJoy(c: Colonist, job: Job, joy: JoySpec): void {
+    c.lastJoy = this.world.feature[job.target];
     if (joy.company && job.progress >= TICKS_PER_HOUR / 2) {
       this.addThought(c, 'goodGame');
       if (featureDef(this.world.feature[job.target]).key === 'chessTable') {

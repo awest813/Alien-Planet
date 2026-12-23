@@ -1212,6 +1212,38 @@ button.brush.active {
   white-space: nowrap;
 }
 
+/* The bills of one bench, under its name. */
+.production .production-bench th {
+  grid-column: 1 / -1;
+  padding: 14px 4px 4px;
+  text-align: left;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--accent);
+}
+
+/* (On the row: on a phone the rows have a line of their own, and the two showed double.) */
+.production .production-bench {
+  border-bottom: 1px solid var(--border);
+}
+
+.production .production-bench:first-child th {
+  padding-top: 0;
+}
+
+/* Tags that wrap to a second line start level with the text. */
+.production .recipe-text {
+  margin-right: 6px;
+}
+
+.production td .tag {
+  margin: 0 6px 0 0;
+}
+
+.production td .tag:not(.warn) {
+  padding-left: 0;
+}
+
 /* The recipes research hasn't unlocked, folded under the rest. */
 .production .production-later td:last-child {
   padding-top: 8px;

@@ -129,7 +129,7 @@ How the living simulation works:
   recreation" while one kind on its own gets old. Players chat over a game, which builds friendships; rivals won't
   sit down together. Everyone
   has a favourite kind, leaning towards their passions, that they get more from; the inspector shows it, and what
-  they've had lately.
+  they've had lately. What they did last time appeals a little less, so evenings vary.
 - **Mood:** 50 plus the sum of current thoughts, such as "Ate a cooked meal" +4, "Ate without a table" −3,
   "Slept in the cold" −5, "Slept in a nice bedroom" +4. Low mood slows work; very low mood can cause a break.
 - **Farming and production:** growing zones are sown and harvested automatically; crops grow by day, faster on
@@ -334,7 +334,8 @@ How the storytelling layer works:
   tile takes down the building first, then the roof, then the floor.
 - **Tool kits:** a crafting bench turns wood and granite chunks into tool kits. Anyone who mines, builds, grows or
   cuts plants picks one up from storage and works 30% faster at those jobs (more with a well-made kit, less with
-  a poor one) until it wears out after about 80 hours of use; the Production screen keeps two spares in stock.
+  a poor one) until it wears out after about 80 hours of use (iron kits, after Smelting, come out finer);
+  the Production screen keeps two spares in stock.
 - **Weather:** clear skies, rain, storms, fog, summer droughts (a day or two) and winter snow come and go in spells
   (shown in the top bar, with the wind). Rain soaks anyone outside, who feel the cold more and grumble about it;
   rain helps crops and droughts halve their growth; fog (mostly of a night and a morning: it lifts through the

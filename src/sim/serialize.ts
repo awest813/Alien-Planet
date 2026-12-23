@@ -195,6 +195,7 @@ interface SavedColonist {
   path: number[];
   practicedAt?: Partial<Record<SkillKey, number>>;
   recentJoy: Partial<Record<JoyKind, number>>;
+  lastJoy?: number;
   strainedSince?: number;
   separatedFrom?: number;
   retired?: boolean;
@@ -370,6 +371,7 @@ export function serialize(sim: Simulation): SaveData {
         path: c.drafted ? c.path : [],
         practicedAt: c.practicedAt,
         recentJoy: { ...c.recentJoy },
+        lastJoy: c.lastJoy,
         age: c.age,
         backstory: c.backstory,
         parents: [...c.parents],

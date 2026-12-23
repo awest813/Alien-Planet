@@ -371,5 +371,5 @@
     "value": 320,
     "armor": { "protection": 0.65, "speed": 0.88 }
   },
-  { "key": "jewelry", "name": "Jewelry", "stackLimit": 10, "value": 48 }
+  { "key": "jewelry", "name": "Jewelry", "stackLimit": 10, "value": 68 }
 ]

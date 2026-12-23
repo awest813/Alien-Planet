@@ -1,5 +1,5 @@
 import { TOUCH, forTouch } from './touch';
-import { useEffect, useRef, useState } from 'react';
+import { Fragment, useEffect, useRef, useState } from 'react';
 import { ChronicleYear, UiState, controller, timeLeft } from '../game/controller';
 import { helpSeen } from '../game/settings';
 import { ChronicleKind } from '../sim/chronicle';
@@ -643,6 +643,8 @@ export function ProductionScreen({ onClose }: { onClose: () => void }) {
   const open = state.bills.filter((b) => !b.locked);
   const later = state.bills.filter((b) => b.locked);
   const [showLater, setShowLater] = useState(false);
+  // By the bench it's made at: the list is long, and a missing bench was said on every row of it.
+  const benches = [...new Set(open.map((b) => b.bench))];
   const row = (bill: (typeof state.bills)[number]) => {
     // Nobody to make what's wanted (said only while it's wanted).
     const unstaffed =
@@ -652,14 +654,16 @@ export function ProductionScreen({ onClose }: { onClose: () => void }) {
         <td>
           {bill.name}
           <div className="muted small">
-            {bill.recipeText} at a {bill.bench}
-            {!bill.hasBench && <span className="tag warn">no {bill.bench} yet</span>}
+            <span className="recipe-text">
+              {bill.recipeText}
+              {bill.locked && ` at a ${bill.bench}`}
+            </span>
             {bill.locked && <span className="tag warn">🔒 needs {bill.locked}</span>}
             {/* (Not beside "nobody has Cooking 6", which says it.) */}
             {bill.minSkill && !unstaffed?.startsWith('nobody has') && (
               <span className="tag">needs {bill.minSkill}</span>
             )}
-            {bill.short && !bill.mend && bill.stock < bill.target && (
+            {bill.short && (bill.mend ? bill.target > 0 && bill.stock > 0 : bill.stock < bill.target) && (
               <span className="tag warn">short of {bill.short}</span>
             )}
             {unstaffed && (
@@ -729,7 +733,25 @@ export function ProductionScreen({ onClose }: { onClose: () => void }) {
       <div className="production-list">
         <table className="saves production">
           <tbody>
-            {open.map(row)}
+            {benches.map((bench) => {
+              const made = open.filter((b) => b.bench === bench);
+              return (
+                <Fragment key={bench}>
+                  <tr className="production-bench">
+                    <th colSpan={3} scope="colgroup">
+                      {bench[0].toUpperCase() + bench.slice(1)}
+                      {!made[0].hasBench && <span className="tag warn">none built yet</span>}
+                      {made[0].cold && (
+                        <span className="tag warn" title="It burns wood while it's worked: haulers bring it">
+                          no wood in it
+                        </span>
+                      )}
+                    </th>
+                  </tr>
+                  {made.map(row)}
+                </Fragment>
+              );
+            })}
             {later.length > 0 && (
               <tr className="production-later">
                 <td colSpan={3}>

@@ -156,7 +156,7 @@ function standDownAfterPack(sim: Simulation): void {
     sim.addLog('Colonists stand down.', 'info');
   } else {
     // (Dealt with only if someone's left standing: a pack that ran out of colonists to maul has just gone.)
-    const standing = sim.living().some((c) => !c.health.downed);
+    const standing = sim.anyoneHere((c) => !c.health.downed);
     sim.addLog(
       standing
         ? 'The maddened animals are dealt with. Colonists stand down.'
@@ -335,7 +335,7 @@ export function manhuntersArrive(sim: Simulation, kind: string, count: number): 
     1,
   )[0];
   // Nobody they could reach (everyone down, or the colony cut off): they don't come at all.
-  if (edge === undefined || !sim.living().some((c) => !c.health.downed && sim.regionOf(c.tile) === region)) {
+  if (edge === undefined || !sim.anyoneHere((c) => !c.health.downed && sim.regionOf(c.tile) === region)) {
     return 0;
   }
   // On a small map they gather at the edge before they charge, so there's time to get ready.
@@ -780,11 +780,12 @@ export function updateAnimals(sim: Simulation): void {
     }
   }
   const w = sim.world;
-  const awake = sim.living().filter((c) => !c.sleeping);
-  const home = sim.homeTile() ?? sim.living()[0]?.tile;
+  const living = sim.living();
+  const awake = living.filter((c) => !c.sleeping);
+  const home = sim.homeTile() ?? living[0]?.tile;
   // Where everyone at home stands, x then y.
   let count = 0;
-  for (const c of sim.living()) {
+  for (const c of living) {
     if (!c.away) {
       if (watchers.length < (count + 1) * 2) {
         const grown = new Int32Array(watchers.length * 2 + 16);
@@ -834,7 +835,7 @@ function actAnimal(sim: Simulation, a: Animal, steps: number, awake: Colonist[],
     if (
       sim.tick < a.musterUntil &&
       a.hp >= maxHp(a) &&
-      !sim.living().some((c) => !c.health.downed && w.distance(c.tile, a.tile) <= MUSTER_ALERT)
+      !sim.anyoneHere((c) => !c.health.downed && w.distance(c.tile, a.tile) <= MUSTER_ALERT)
     ) {
       return;
     }

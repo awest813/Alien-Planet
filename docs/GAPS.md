@@ -21,6 +21,23 @@ the hardest start (see below); marriages rarely end.
 
 ## Closed in this pass
 
+- **Crafts, evenings and speed** (an audit of crafting, recreation, simulation speed and drawing; 100 playtests of 16
+  days on mixed lands had no crashes or broken invariants, and drawing takes about 3 ms of script a frame):
+  - Iron tool kits were the same as granite ones for twice the materials: they now come out four points of quality
+    finer (though only a maker's skill makes a masterwork), and a kit is picked for its quality as well as for being
+    near. Jewelry, good only for selling, earned less for the work than stone tools: it's worth 68 silver, not 48.
+  - A bill could stall and say nothing: its materials kept for buildings still to go up, no wood in the kiln or
+    smelter, or no cloth to mend with. Production says so now, and lists its bills by bench.
+  - Chess lost to the horseshoe pin every time, both being games and the pin quicker. What a colonist did last counts
+    for less when they choose again, and a little whim decides between near-ties. 20 colonies × 48 days: chess 206 to
+    310 hours, colonies that never got to chess 13 to 9; mood (57.5 and 57.3), survivors (123 of 126 and 120 of 124)
+    and recreation under 30% (16.9% and 16.2% of hours) level.
+  - Fun cut short by nightfall, rain or bedtime left nothing behind it, however long they'd been at it. It does now.
+  - Raids and everyday moods made lists for every raider and colonist every tick only to look through them once. A
+    72-day colony of 15 on a Large map, raids included, runs a little under a tenth faster, tick for tick the same
+    (medians of seven runs, 69 and 63 ms per 1,000 ticks, on a noisy machine). A raid on a three-day colony is no
+    faster or slower that could be measured (about 50, budget 60).
+
 - **A furnished recreation hall went mostly unused** (six colonies given a full hall, 20 days each):
   - Colonists weighed up only the six nearest things for fun, so a few sculptures by the door hid the rest. They now
     weigh the nearest three of every sort.
