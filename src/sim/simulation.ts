@@ -1,3 +1,4 @@
+import { laidOutColonist } from './layout';
 import {
   CROP_MIN_TEMP,
   HEATER_TARGET,
@@ -413,6 +414,19 @@ const HAY = itemId('hay');
 const IRRIGATION_YIELD = 1.25;
 // Steel tools (steelmaking) for miners and woodcutters; seed from the best plants (plant breeding).
 const STEEL_SPEED = 1.25;
+// The kinds of building searches ask for (see buildingsOf), besides the benches.
+const BUILDING_KINDS = {
+  crop: (def: FeatureDef) => !!def.crop,
+  bed: (def: FeatureDef) => !!def.bed,
+  table: (def: FeatureDef) => !!def.table,
+  joy: (def: FeatureDef) => !!def.joy,
+  research: (def: FeatureDef) => !!def.researchStation,
+  fuelled: (def: FeatureDef) => !!fuelOf(def),
+};
+// The recipes of each bench, in order.
+const RECIPES_AT: Partial<Record<string, readonly RecipeDef[]>> = Object.fromEntries(
+  [...new Set(RECIPES.map((r) => r.bench))].map((bench) => [bench, RECIPES.filter((r) => r.bench === bench)]),
+);
 // Weapons and armour, for a quick look at whether any are lying about before searching for them.
 const GEAR_ITEMS = ITEMS.filter((i) => i.weapon || i.armor).map((i) => i.id);
 // Each round of further study (up to ten) speeds all work a little.
@@ -742,7 +756,7 @@ function createColonist(id: number, name: string, tile: number, rng: Rng, cold =
     recentJoy: {},
   };
   rollPast(c, rng);
-  return c;
+  return laidOutColonist(c);
 }
 
 // Which skill a piece of work trains.
@@ -3426,7 +3440,8 @@ export class Simulation {
       this.ordered.delete(c.id);
     }
     // On the way somewhere, they still hit back at anyone right next to them.
-    const adjacent = this.enemies.some((e) => e.hp > 0 && this.world.distance(e.tile, c.tile) < 1.5);
+    const adjacent =
+      this.enemies.length > 0 && this.enemies.some((e) => e.hp > 0 && this.world.distance(e.tile, c.tile) < 1.5);
     const cornered = sent && adjacent;
     // Undrafted and caught outside: running for shelter comes before trading shots, unless a raider
     // is already on top of them. (Failed searches are throttled inside tryShelter.)
@@ -3844,7 +3859,7 @@ export class Simulation {
     const safe = (i: number) => free(i) && !this.nearSiegeCamp(i);
     const crop = canWork(c, 'growing')
       ? this.nearestIn(
-          'buildings',
+          this.buildingsOf('crop'),
           c.tile,
           (i) => this.harvestable(i) && isFood(featureDef(w.feature[i]).crop!.item) && safe(i),
           1,
@@ -4168,7 +4183,7 @@ export class Simulation {
     const region = this.regionOf(c.tile);
     const spot =
       this.nearestIn(
-        'buildings',
+        this.buildingsOf('bed'),
         c.tile,
         (i) => featureDef(w.feature[i]).bed && this.regions.region[i] === region && !this.isReserved(`b${i}`, c),
         1,
@@ -4382,7 +4397,7 @@ export class Simulation {
   // The same search over just one kind of tile ('storage' is zones plus buildings, which covers
   // stockpiles and iceboxes). Much cheaper than scanning a big map.
   public nearestIn(
-    kind: TileKind | 'storage' | 'buildings',
+    kind: TileKind | 'storage' | 'buildings' | readonly number[],
     from: number,
     test: (i: number) => boolean,
     limit = 4,
@@ -4398,7 +4413,9 @@ export class Simulation {
         }
       }
     };
-    if (kind === 'storage') {
+    if (typeof kind !== 'string') {
+      search(kind);
+    } else if (kind === 'storage') {
       search(this.storageTiles());
     } else if (kind === 'buildings') {
       search(this.buildingTiles());
@@ -4480,12 +4497,20 @@ export class Simulation {
   }
 
   private hasWorkSpot(target: number, standOn: boolean, region: number): boolean {
-    if (standOn && this.regions.region[target] === region) {
+    const at = this.regions.region;
+    if (standOn && at[target] === region) {
       return true;
     }
-    for (const n of this.world.neighbors(target)) {
-      if (this.regions.region[n] === region) {
-        return true;
+    // (The eight round it, without making a list of them: asked of every candidate in most searches.)
+    const w = this.world;
+    const x = w.xOf(target);
+    const y = w.yOf(target);
+    for (let ny = Math.max(0, y - 1); ny <= y + 1 && ny < w.height; ny++) {
+      for (let nx = Math.max(0, x - 1); nx <= x + 1 && nx < w.width; nx++) {
+        const n = ny * w.width + nx;
+        if (n !== target && at[n] === region) {
+          return true;
+        }
       }
     }
     return false;
@@ -4806,7 +4831,7 @@ export class Simulation {
   private tryHarvestCrop(c: Colonist): boolean {
     const region = this.regionOf(c.tile);
     const targets = this.nearestIn(
-      'buildings',
+      this.buildingsOf('crop'),
       c.tile,
       (i) => this.harvestable(i) && !this.isReserved(`w${i}`, c) && this.regions.region[i] === region,
     );
@@ -4997,8 +5022,12 @@ export class Simulation {
   private trySow(c: Colonist): boolean {
     const region = this.regionOf(c.tile);
     const lit = this.litTiles();
-    // Only sow where the crop can ripen (see whyNotSow).
-    const canRipen = (i: number) => this.whyNotSow(i, lit) === null;
+    // Only sow where the crop can ripen (see whyNotSow; in winter, nothing outdoors but what stands the frost, which
+    // saves working out why for every bare field each time someone looks for work).
+    const winter = this.season === 'Winter';
+    const canRipen = (i: number) =>
+      !(winter && !this.isIndoors(i) && !featureDef(growZoneCrop(this.world.zone[i])).crop!.hardy) &&
+      this.whyNotSow(i, lit) === null;
     const targets = this.nearestIn(
       'zones',
       c.tile,
@@ -5454,14 +5483,15 @@ export class Simulation {
     const region = this.regionOf(c.tile);
     // Only consider blueprints whose missing materials actually exist, so a cluster of blueprints
     // waiting on something unavailable can't hide others that could be supplied.
-    const available = this.availableItems(c, region);
+    let onHand: Set<number> | undefined;
+    const available = () => (onHand ??= this.availableItems(c, region));
     const blueprints = this.nearestIn(
       'blueprints',
       c.tile,
       (i) =>
         w.blueprint[i] !== NONE &&
         (!artOnly || featureDef(w.blueprint[i]).art) &&
-        w.blueprintNeeds(i).some((need) => available.has(need.item)) &&
+        w.blueprintNeeds(i).some((need) => available().has(need.item)) &&
         !this.isReserved(`d${i}`, c) &&
         this.hasWorkSpot(i, false, region),
       6,
@@ -5600,9 +5630,28 @@ export class Simulation {
     const w = this.world;
     if (this.buildingVersion !== w.builtVersion) {
       this.buildingVersion = w.builtVersion;
+      this.buildingsByKind.clear();
       this.buildingCache = [...w.tilesWith('built')].sort((a, b) => a - b);
     }
     return this.buildingCache;
+  }
+
+  // Those of one kind, in the same order. (A look for work asks for half a dozen kinds of bench, the fires, the crops
+  // and so on, one after another, and went past every field and wall of a grown colony each time.)
+  private readonly buildingsByKind = new Map<string, readonly number[]>();
+  private buildingsOf(kind: keyof typeof BUILDING_KINDS | BenchType): readonly number[] {
+    const all = this.buildingTiles();
+    let some = this.buildingsByKind.get(kind);
+    if (!some) {
+      const test = (BUILDING_KINDS as Partial<Record<string, (def: FeatureDef) => boolean>>)[kind];
+      const w = this.world;
+      some = all.filter((i) => {
+        const def = featureDef(w.feature[i]);
+        return test ? test(def) : def.workbench === kind;
+      });
+      this.buildingsByKind.set(kind, some);
+    }
+    return some;
   }
 
   private buildingVersion = -1;
@@ -5762,7 +5811,7 @@ export class Simulation {
       return onHand.get(fuel.item)!;
     };
     const generator = this.nearestIn(
-      'buildings',
+      this.buildingsOf('fuelled'),
       c.tile,
       (i) => {
         const fuel = fuelAt(i);
@@ -6008,20 +6057,16 @@ export class Simulation {
     // At a crafting bench, whatever is furthest short of its target first (in the list's order, tool kits were
     // short nine-tenths of the time: cloth, above them and always wanted, came first every time). A stove keeps
     // its order: simple meals, the most food for the vegetables, before fine ones.
-    let order: readonly RecipeDef[] = RECIPES;
+    let order: readonly RecipeDef[] = RECIPES_AT[bench] ?? [];
     if (bench === 'crafting') {
       totals ??= this.resourceTotals();
       const t = totals;
       const filled = (r: RecipeDef) =>
         r.mend ? MEND_FILLED : this.bills[r.id].target > 0 ? t[r.product.item - 1].total / this.bills[r.id].target : 1;
-      order = RECIPES.filter((r) => r.bench === bench).sort((a, b) => filled(a) - filled(b));
+      order = [...order].sort((a, b) => filled(a) - filled(b));
     }
     for (const recipe of order) {
-      if (
-        recipe.bench !== bench ||
-        !this.isResearched(recipe.research) ||
-        c.skills[benchSkill(bench)] < recipe.minSkill
-      ) {
+      if (!this.isResearched(recipe.research) || c.skills[benchSkill(bench)] < recipe.minSkill) {
         continue;
       }
       // Mending runs while it's switched on; everything else until the stock reaches the target.
@@ -6037,7 +6082,7 @@ export class Simulation {
       }
       if (station === null) {
         station = this.nearestIn(
-          'buildings',
+          this.buildingsOf(bench),
           c.tile,
           (i) =>
             w.feature[i] !== NONE &&
@@ -6451,7 +6496,7 @@ export class Simulation {
     const w = this.world;
     const region = this.regionOf(c.tile);
     const table = this.nearestIn(
-      'buildings',
+      this.buildingsOf('table'),
       c.tile,
       (i) => w.feature[i] !== NONE && featureDef(w.feature[i]).table && this.hasWorkSpot(i, false, region),
       1,
@@ -6508,7 +6553,7 @@ export class Simulation {
     const counts = new Map<number, number>();
     const options: { spot: number; seat: number; score: number }[] = [];
     for (const spot of this.nearestIn(
-      'buildings',
+      this.buildingsOf('joy'),
       c.tile,
       (i) => w.feature[i] !== NONE && !!featureDef(w.feature[i]).joy && this.joyOpen(i, c, region),
       JOY_OPTIONS,
@@ -7714,17 +7759,22 @@ export class Simulation {
       // Patients go to a hospital bed indoors if there's one free (out in the open, an ordinary bed
       // indoors is better).
       (type === 'rest'
-        ? this.nearestIn('buildings', c.tile, (i) => this.isHospitalBed(i) && this.isIndoors(i) && free(i), 1)[0]
+        ? this.nearestIn(
+            this.buildingsOf('bed'),
+            c.tile,
+            (i) => this.isHospitalBed(i) && this.isIndoors(i) && free(i),
+            1,
+          )[0]
         : undefined) ??
       this.nearestIn(
-        'buildings',
+        this.buildingsOf('bed'),
         c.tile,
         (i) => isBed(i) && !this.isHospitalBed(i) && this.isIndoors(i) && free(i),
         1,
       )[0] ??
-      this.nearestIn('buildings', c.tile, (i) => isBed(i) && this.isIndoors(i) && free(i), 1)[0] ??
+      this.nearestIn(this.buildingsOf('bed'), c.tile, (i) => isBed(i) && this.isIndoors(i) && free(i), 1)[0] ??
       this.nearestIndoor(c.tile, (i) => w.feature[i] === NONE && w.isPassable(i) && free(i), 1)[0] ??
-      this.nearestIn('buildings', c.tile, (i) => isBed(i) && free(i), 1)[0] ??
+      this.nearestIn(this.buildingsOf('bed'), c.tile, (i) => isBed(i) && free(i), 1)[0] ??
       // Where they stand, unless that's someone else's bed (a doctor who'd just tended the sleeper lay down
       // on top of them, and took the bed's reservation with them when they got up).
       (free(c.tile) ? c.tile : (w.neighbors(c.tile).find((n) => w.isPassable(n) && free(n)) ?? c.tile));
@@ -7824,7 +7874,7 @@ export class Simulation {
     }
     const region = this.regionOf(c.tile);
     const bench = this.nearestIn(
-      'buildings',
+      this.buildingsOf('research'),
       c.tile,
       (i) =>
         w.feature[i] !== NONE &&
@@ -8221,7 +8271,7 @@ export class Simulation {
     let kit: number | undefined;
     let best = 0;
     for (const i of w.tilesWithItems((item) => !!itemDef(item).weapon || !!itemDef(item).armor)) {
-      if (this.regions.region[i] !== region || this.itemTaken(i, c)) {
+      if (this.regions.region[i] !== region) {
         continue;
       }
       const type = w.itemType[i];
@@ -8242,7 +8292,7 @@ export class Simulation {
         gain = 1 + then - armorNow;
       }
       gain /= 1 + w.distance(c.tile, i) * GEAR_WALK;
-      if (gain > best || (gain === best && i < kit!)) {
+      if ((gain > best || (gain === best && i < kit!)) && !this.itemTaken(i, c)) {
         best = gain;
         kit = i;
       }
@@ -8602,7 +8652,7 @@ export class Simulation {
   // Someone downed, starving and not yet being fed, within reach.
   private starvingPatient(c: Colonist): boolean {
     const region = this.regionOf(c.tile);
-    return this.living().some(
+    return this.anyoneHere(
       (p) =>
         p !== c &&
         needsCare(p) &&
@@ -8620,14 +8670,14 @@ export class Simulation {
 
   // Whether any doctor is up and about.
   private doctorStanding(): boolean {
-    return this.living().some(
+    return this.anyoneHere(
       (d) => d.priorities.doctor > 0 && !d.health.downed && !this.inMentalBreak(d) && canWork(d, 'doctor'),
     );
   }
 
   private urgentPatient(c: Colonist): boolean {
     const region = this.regionOf(c.tile);
-    return this.living().some(
+    return this.anyoneHere(
       (p) =>
         p !== c &&
         (((p.health.downed || bleedingOf(p) > 0) && needsTending(this, p) && !this.isReserved(`t${p.id}`, c)) ||
@@ -8686,7 +8736,7 @@ export class Simulation {
       const taken = new Set(this.living().map((o) => o.tile));
       return (
         this.nearestIn(
-          'buildings',
+          this.buildingsOf('bed'),
           p.tile,
           (i) =>
             this.world.feature[i] !== NONE &&
@@ -8725,7 +8775,7 @@ export class Simulation {
       w.isPassable(i) && this.regions.region[i] === region && !occupied.has(i) && !this.isReserved(`b${i}`, c);
     const bedFor = (hospital: boolean) =>
       this.nearestIn(
-        'buildings',
+        this.buildingsOf('bed'),
         patient.tile,
         (i) =>
           w.feature[i] !== NONE &&

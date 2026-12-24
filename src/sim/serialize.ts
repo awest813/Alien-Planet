@@ -1,3 +1,4 @@
+import { laidOutAnimal, laidOutColonist, laidOutEnemy } from './layout';
 import type { Obsession } from './minds';
 import type { Biome } from './biomes';
 import { Village, freshVillage } from './village';
@@ -487,7 +488,7 @@ export function deserialize(data: SaveData): Simulation {
   // (Defaults read from the copy, not the save: two games loaded from one save mustn't share a colonist's parts.)
   const colonists: Colonist[] = data.colonists.map((saved) => {
     const copy = structuredClone(saved);
-    return {
+    return laidOutColonist({
       ...copy,
       moveProgress: 0,
       job: null,
@@ -496,7 +497,7 @@ export function deserialize(data: SaveData): Simulation {
       age: copy.age ?? 30,
       backstory: copy.backstory ?? 'drifter',
       parents: copy.parents ?? [],
-    };
+    });
   });
   // Saves from before the Animals skill was tracked properly have no (or broken) progress for it.
   for (const c of colonists) {
@@ -537,8 +538,8 @@ export function deserialize(data: SaveData): Simulation {
   // Saves from before difficulty settings play on standard.
   sim.story = { ...structuredClone(data.story), difficulty: data.story.difficulty ?? 'standard' };
   sim.biome = data.biome ?? 'temperate';
-  sim.enemies = structuredClone(data.enemies);
-  sim.allies = structuredClone(data.allies ?? []);
+  sim.enemies = structuredClone(data.enemies).map(laidOutEnemy);
+  sim.allies = structuredClone(data.allies ?? []).map(laidOutEnemy);
   sim.nextEnemyId = data.nextEnemyId;
   sim.captives = structuredClone(data.captives ?? []);
   sim.infants = structuredClone(data.infants ?? []);
@@ -550,7 +551,7 @@ export function deserialize(data: SaveData): Simulation {
   sim.chronicle = structuredClone(data.chronicle ?? chronicleFromStory(sim.storyLog));
   sim.history = (data.history ?? []).map((d) => [...d] as [number, number, number, number, number]);
   sim.nextInfantId = data.nextInfantId ?? 0;
-  sim.animals = structuredClone(data.animals);
+  sim.animals = structuredClone(data.animals).map(laidOutAnimal);
   sim.caravan = structuredClone(data.caravan);
   sim.goodwill = { ...data.goodwill };
   sim.nextVisitorId = data.nextVisitorId;

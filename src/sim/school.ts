@@ -39,7 +39,7 @@ export function lessonBoards(sim: Simulation): number[] {
     return cached.boards;
   }
   const boards: number[] = [];
-  for (const i of w.tilesWith('features')) {
+  for (const i of w.tilesWith('built')) {
     if (w.feature[i] === LESSON_BOARD) {
       boards.push(i);
     }

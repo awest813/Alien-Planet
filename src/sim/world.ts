@@ -111,6 +111,9 @@ const pennish = (f: number): boolean => {
 
 export class World {
   public readonly size: number;
+  // The column and row of each tile.
+  private readonly columns: Uint16Array;
+  private readonly rows: Uint16Array;
   public readonly terrain: Uint8Array;
   public readonly feature: Uint8Array;
   public readonly designation: Uint8Array;
@@ -187,6 +190,12 @@ export class World {
     public readonly height: number,
   ) {
     this.size = width * height;
+    this.columns = new Uint16Array(this.size);
+    this.rows = new Uint16Array(this.size);
+    for (let i = 0; i < this.size; i++) {
+      this.columns[i] = i % width;
+      this.rows[i] = (i / width) | 0;
+    }
     this.terrain = new Uint8Array(this.size);
     this.feature = new Uint8Array(this.size);
     this.designation = new Uint8Array(this.size);
@@ -281,12 +290,14 @@ export class World {
     return y * this.width + x;
   }
 
+  // (Looked up, not divided: asked thousands of times a tick, the division was the simulation's busiest line. Off the
+  // map, -1 for "nowhere" mostly, it's worked out as ever.)
   public xOf(i: number): number {
-    return i % this.width;
+    return i >= 0 && i < this.size ? this.columns[i] : i % this.width;
   }
 
   public yOf(i: number): number {
-    return (i / this.width) | 0;
+    return i >= 0 && i < this.size ? this.rows[i] : (i / this.width) | 0;
   }
 
   public inBounds(x: number, y: number): boolean {
@@ -645,7 +656,11 @@ export class World {
     if (!this.isPassable(start) && !this.neighbors(start).some((n) => this.isPassable(n))) {
       start = this.nearestPassable(start) ?? start;
     }
-    let remaining = count;
+    // (Mostly it all goes where it's dropped: no need to look round.)
+    let remaining = this.addItem(start, item, count, fresh, quality);
+    if (remaining <= 0) {
+      return;
+    }
     const seen = new Uint8Array(this.size);
     const queue = [start];
     seen[start] = 1;

@@ -399,6 +399,7 @@ src/
     seasons.ts      The calendar and seasonal temperature
     research.ts     Research state, availability and unlocks
     power.ts        The colony power grid: generators, solar, batteries
+    layout.ts       One field layout for colonists, animals and raiders (for speed)
     animals.ts      Wildlife: wandering, fleeing, predators, revenge, herds, produce and hunting yields
     plants.ts       Trees and berry bushes spreading back over open ground
     art.ts          Sculpture quality, beauty and titles drawn from the colony's story
@@ -472,7 +473,7 @@ baths, lawn games and plays, `src/game/music.test.ts` covers the tunes,
 `src/sim/lifespans.test.ts` covers ages, backstories, births, growing up, learning by watching and old age,
 `src/sim/production.test.ts` covers grain and bread, drying racks, clay and iron, kilns and smelters,
 `src/sim/storage.test.ts` covers fires burning wood, stockpile settings, forbidding, shelves, locked doors and
-staying out of the cold, `src/sim/gear-and-care.test.ts` covers arming from spares, helpings and feeding the helpless, `src/sim/empty-larder.test.ts` covers the starving leaving work to find food, `src/sim/prisoners.test.ts` covers wounded raiders, capture, feeding, recruiting, starving and release, and
+staying out of the cold, `src/sim/gear-and-care.test.ts` covers arming from spares, helpings and feeding the helpless, `src/sim/layout.test.ts` covers the shared field layouts and tile coordinates, `src/sim/empty-larder.test.ts` covers the starving leaving work to find food, `src/sim/prisoners.test.ts` covers wounded raiders, capture, feeding, recruiting, starving and release, and
 `src/render/tileset-layout.test.ts` checks the art layout.
 
 `scripts/balance.ts` is a headless balance harness. An autoplayer builds a sensible colony on several seeds,

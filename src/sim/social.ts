@@ -18,7 +18,11 @@ type NumericTraitField = 'workSpeed' | 'plantSpeed' | 'joyDecay' | 'foodDecay' |
 
 // Product of a multiplicative trait modifier across a colonist's traits (1 if none apply).
 export function traitFactor(c: Colonist, field: NumericTraitField): number {
-  return c.traits.reduce((product, key) => product * (TRAITS[key][field] ?? 1), 1);
+  let product = 1;
+  for (const key of c.traits) {
+    product *= TRAITS[key][field] ?? 1;
+  }
+  return product;
 }
 
 export function traitValue<K extends keyof TraitDef>(c: Colonist, field: K): TraitDef[K] | undefined {

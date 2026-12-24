@@ -16,14 +16,19 @@ with esbuild for speed (see ROADMAP).
   touch, and in Firefox and Chromium, but hasn't been tried on an iPhone itself; nor has the game as a whole on a
   phone's own browser. That needs the device.
 
-- **Speed of big colonies:** about 70 ms per 1,000 ticks with 15 colonists on 192×192, against a budget of 60, spread
-  thinly over many functions.
-
 By design, and not gaps: saves from before version 16 can't be loaded (the game says so); island colonies have
 the hardest start (see below); marriages rarely end.
 
 ## Closed in this pass
 
+- **Speed of big colonies:** four grown colonies (15 colonists, 192×192, days 45 to 70), each loaded, warmed up and run
+  for 15,000 ticks, in ms per 1,000 ticks against the budget of 60: 67 to 46, 75 to 52, 90 to 55 (idle and hungry) and
+  90 to 53 (a raid of 13). (Timed that way, as a game is played, all four were over; the best of short replays had made
+  two look fine.) Play is the same tick for tick: 24,000 ticks of each, with a raid, end in the same save. What did it:
+  - Colonists, animals and raiders laid out with the same fields in the same order (`layout.ts`): about a quarter.
+  - A tile's column and row looked up, not divided; fewer passes and lists in the animals', fights' and pathfinder's
+    loops: 11 to 18%.
+  - Searches for work look only at the kind of building they want, not every field and wall: up to 5%.
 - **An empty larder:** colonists starving with nothing to eat carried on building, researching or pitching horseshoes.
   Now they leave that for the nearest ripe crop or berry bush (marked or not), a fishing spot or marked game, whatever
   their work priorities; fires, the hurt, hearths running low and baking still come first, and unmarked animals are left
