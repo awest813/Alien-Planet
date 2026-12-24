@@ -21,6 +21,17 @@ the hardest start (see below); marriages rarely end.
 
 ## Closed in this pass
 
+- **The map's look** (every land, season and time of day looked at in the browser; drawing only, the sim untouched):
+  - Ground met in hard squares of noise. Each kind now creeps over the edge of the next, with foam along the shore,
+    and open country has broad lighter and darker patches (left off in Chromebook mode).
+  - Rock read as brickwork and walls as flat tiles. Both now join up with what's beside them, show a face to the
+    south and throw shade; a door in a north-south wall is seen from its side.
+  - One boxy tree became five kinds by land, with crowns over the tile behind and art for each season (bare in winter).
+  - Crops, bushes, animals and colonists redrawn; colonists have hair and skin of their own, going grey at 65.
+    Furniture and items have light, shade and an outline.
+  - Cost, on an XL forest drawn in software: Chromebook mode level zoomed in and about a sixth more far out; otherwise
+    about 50% more a frame, nearly all of it the patches, one full-screen picture.
+
 - **Speed of big colonies:** four grown colonies (15 colonists, 192×192, days 45 to 70), each loaded, warmed up and run
   for 15,000 ticks, in ms per 1,000 ticks against the budget of 60: 67 to 46, 75 to 52, 90 to 55 (idle and hungry) and
   90 to 53 (a raid of 13). (Timed that way, as a game is played, all four were over; the best of short replays had made
