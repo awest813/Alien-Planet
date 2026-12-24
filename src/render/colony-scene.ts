@@ -21,7 +21,7 @@ import {
   MARK_SIZE,
 } from './textures';
 import { massIndex, neighbourMask, sidesOf, N, NW, W, NEIGHBOURS } from './autotile';
-import { headTexture } from './figure-art';
+import { ANIMAL_SCALE, animalTexture, headTexture } from './figure-art';
 import { Fringe, GROUND_KEY, GROUND_PAD, GroundAtlas, terrainRank } from './ground-art';
 import { treeKind } from './plant-art';
 import { DOOR_KEYS, WALL_KEYS } from './structure-art';
@@ -1536,8 +1536,8 @@ export class ColonyScene extends Phaser.Scene {
   }
 
   private createAnimal(a: Animal): Phaser.GameObjects.Container {
-    // The great beast is drawn larger than life.
-    const body = this.add.image(0, 0, `animal-${a.kind}`).setScale(a.kind === 'greatBeast' ? 1.8 : 1);
+    // The biggest are drawn larger than a tile, the great beast larger than life.
+    const body = this.add.image(0, 0, animalTexture(a.kind, a.id)).setScale(ANIMAL_SCALE[a.kind] ?? 1);
     // A red crosshair over animals marked for hunting, a green ring over those to be tamed, and a collar on tame
     // ones (centred a little above the animal; see createMarkTextures).
     // (The middle pixel of the mark is the one just right of and below (0, -9).)

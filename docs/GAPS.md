@@ -35,6 +35,15 @@ the hardest start (see below); marriages rarely end.
   - Cost, on an XL forest drawn in software: Chromebook mode level zoomed in and about a sixth more far out; otherwise
     about 50% more a frame, nearly all of it the patches, one full-screen picture.
 
+- **More animals:** ten new kinds, each in the lands it suits: stray cats and dogs everywhere, bison, bears and goats,
+  sloths and tigers in the forest, camels and tortoises in the desert, penguins on the tundra.
+  - Tame dogs, bears and tigers guard the colony like boars and wolves; a tame cat cuts the chance of vermin to a
+    quarter; goats, bison and camels give milk, penguins and tortoises eggs.
+  - Tigers hunt deer, boars and goats; wolves take goats and penguins too, and foxes penguins. How much wildlife a map
+    holds is unchanged, so the older kinds are each a little rarer.
+  - Checked against the old mix on the balance harness (20 temperate colonies of 24 days, 6 more there and 6 in the
+    forest): deaths, raids won and neighbours' requests came out about the same.
+
 - **Speed of big colonies:** four grown colonies (15 colonists, 192×192, days 45 to 70), each loaded, warmed up and run
   for 15,000 ticks, in ms per 1,000 ticks against the budget of 60: 67 to 46, 75 to 52, 90 to 55 (idle and hungry) and
   90 to 53 (a raid of 13). (Timed that way, as a game is played, all four were over; the best of short replays had made

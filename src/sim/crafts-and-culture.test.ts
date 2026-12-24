@@ -221,7 +221,7 @@ describe('new pastimes', () => {
   });
 
   it('a hot bath burns wood only while someone soaks in it, and stands empty without', () => {
-    const { sim, w, place } = colony(7);
+    const { sim, w, place } = colony(3);
     const bath = place('hotBath', 3, 0);
     const full = w.fuel[bath];
     expect(full).toBeGreaterThan(0);

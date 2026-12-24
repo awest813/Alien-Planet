@@ -84,7 +84,7 @@ const WORK_BEAT: Record<WorkSound, number> = { chop: 0.95, mine: 0.8, build: 0.5
 // At most this many cries of pain a second, and animal calls at most this often (seconds apart), however many.
 const CRIES_PER_SECOND = 3;
 const CALL_GAP = 0.6;
-// Seconds between an animal's calls, at their least and most, calm (wolves howl only at night; hares say
+// Seconds between an animal's calls, at their least and most, calm (wolves howl only at night; hares sloths and tortoises say
 // nothing), and between growls when it's after someone.
 const CALLS: Record<string, [number, number]> = {
   deer: [16, 34],
@@ -93,6 +93,14 @@ const CALLS: Record<string, [number, number]> = {
   fox: [18, 40],
   muskox: [12, 30],
   grouse: [6, 15],
+  cat: [14, 34],
+  dog: [12, 30],
+  bison: [14, 32],
+  tiger: [24, 50],
+  bear: [20, 44],
+  goat: [8, 20],
+  camel: [16, 36],
+  penguin: [8, 20],
   crawler: [4, 10],
   greatBeast: [6, 12],
 };
@@ -101,6 +109,11 @@ const GROWLS: Record<string, [number, number]> = {
   wolf: [1.2, 2.6],
   fox: [1.5, 3],
   muskox: [2, 4],
+  cat: [1.5, 3],
+  dog: [0.8, 1.8],
+  bison: [2, 4],
+  tiger: [1.6, 3.2],
+  bear: [1.8, 3.4],
   crawler: [0.8, 1.8],
   greatBeast: [2.2, 4],
 };
@@ -897,6 +910,16 @@ class Sound {
           wolf: 900,
           boar: 700,
           muskox: 380,
+          cat: 1700,
+          dog: 1200,
+          bison: 340,
+          sloth: 1000,
+          tiger: 520,
+          bear: 420,
+          goat: 1000,
+          camel: 480,
+          penguin: 1400,
+          tortoise: 700,
           crawler: 2600,
           greatBeast: 220,
         }[kind] ?? 900;
@@ -1032,6 +1055,119 @@ class Sound {
             ],
             0.05,
             520,
+          );
+        }
+        break;
+      case 'cat':
+        // A miaow, or a hiss.
+        if (angry) {
+          burst(0.4, 4200, 0.04, when, 'highpass');
+        } else {
+          tone(
+            'triangle',
+            [
+              [0, 620],
+              [0.12, 900],
+              [0.42, 540],
+            ],
+            0.035,
+            2600,
+          );
+        }
+        break;
+      case 'dog':
+        // A bark or two, lower and rougher when it means it.
+        for (let k = 0; k < (angry ? 3 : 2); k++) {
+          tone(
+            'sawtooth',
+            [
+              [0, angry ? 260 : 380],
+              [0.04, angry ? 340 : 520],
+              [0.13, angry ? 180 : 260],
+            ],
+            angry ? 0.06 : 0.04,
+            1500,
+            angry ? 30 : 0,
+            when + k * 0.22,
+          );
+        }
+        break;
+      case 'bison':
+        // A deep grunting bellow.
+        tone(
+          'sawtooth',
+          [
+            [0, 70],
+            [0.3, 84],
+            [0.9, 60],
+          ],
+          angry ? 0.08 : 0.05,
+          angry ? 700 : 420,
+          angry ? 24 : 14,
+        );
+        break;
+      case 'tiger':
+      case 'bear': {
+        // A roar when roused; otherwise a low rumble. (The bear's is the deeper.)
+        const deep = kind === 'bear' ? 0.75 : 1;
+        if (angry) {
+          burst(0.7, 700 * deep, 0.07, when, 'lowpass');
+        }
+        tone(
+          'sawtooth',
+          [
+            [0, 100 * deep],
+            [0.25, 135 * deep],
+            [0.8, 78 * deep],
+          ],
+          angry ? 0.09 : 0.045,
+          (angry ? 1000 : 480) * deep,
+          22,
+        );
+        break;
+      }
+      case 'goat':
+        // A quavering bleat.
+        tone(
+          'sawtooth',
+          [
+            [0, 420],
+            [0.1, 470],
+            [0.6, 390],
+          ],
+          0.035,
+          1700,
+          13,
+        );
+        break;
+      case 'camel':
+        // A long gargling groan.
+        tone(
+          'sawtooth',
+          [
+            [0, 130],
+            [0.4, 165],
+            [1.1, 105],
+          ],
+          0.04,
+          620,
+          17,
+        );
+        break;
+      case 'penguin':
+        // A honking bray, in three.
+        for (let k = 0; k < 3; k++) {
+          tone(
+            'sawtooth',
+            [
+              [0, 330],
+              [0.08, 430],
+              [0.18, 300],
+            ],
+            0.025,
+            1500,
+            24,
+            when + k * 0.24,
           );
         }
         break;

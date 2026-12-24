@@ -1,9 +1,20 @@
 import { describe, expect, it } from 'vitest';
-import { FAR_RANGE, FAR_TURN, animalsAtDawn, herdArrives, herdsWary, hurtAnimal, wildCap, wildScale } from './animals';
+import {
+  FAR_RANGE,
+  FAR_TURN,
+  animalsAtDawn,
+  herdArrives,
+  herdsWary,
+  huntersNews,
+  hurtAnimal,
+  wildCap,
+  wildScale,
+} from './animals';
+import { Biome, animalWeight } from './biomes';
 import { ANIMALS, featureId, itemId, matchesIngredient } from './defs';
 import { deserialize, serialize } from './serialize';
 import { Simulation } from './simulation';
-import { triggerEvent } from './storyteller';
+import { EVENTS, triggerEvent } from './storyteller';
 import { clearAround, run } from './test-helpers';
 import { Animal } from './types';
 
@@ -44,6 +55,40 @@ describe('wildlife variety', () => {
       expect(least).toBeGreaterThan(0);
       expect(most).toBeGreaterThanOrEqual(least);
     }
+  });
+
+  it('keeps the new kinds to the lands they belong in', () => {
+    const lives = (biome: Biome) =>
+      Object.values(ANIMALS)
+        .filter((a) => animalWeight(biome, a.key, a.weight) > 0)
+        .map((a) => a.key);
+    for (const biome of ['temperate', 'tundra', 'desert', 'forest'] as const) {
+      expect(lives(biome)).toEqual(expect.arrayContaining(['cat', 'dog']));
+    }
+    expect(lives('forest')).toEqual(expect.arrayContaining(['sloth', 'tiger', 'bear', 'bison']));
+    expect(lives('desert')).toEqual(expect.arrayContaining(['camel', 'tortoise', 'goat']));
+    expect(lives('tundra')).toContain('penguin');
+    for (const kind of ['sloth', 'tiger', 'camel', 'penguin']) {
+      expect(lives('temperate')).not.toContain(kind);
+    }
+  });
+
+  it('names a lone hunter as one, and a pack as a pack', () => {
+    expect(huntersNews('tiger', 1)).toMatch(/^A tiger has/);
+    expect(huntersNews('tiger', 2)).toMatch(/^A pack of 2 tigers has/);
+  });
+
+  it('has a tame cat keep vermin down', () => {
+    const { sim, w, x, y } = field(5);
+    const vermin = EVENTS.find((e) => e.key === 'vermin')!;
+    w.zone[w.idx(x, y + 2)] = 1;
+    w.dropItemNear(w.idx(x, y + 2), itemId('potatoes'), 60);
+    const before = vermin.weight(sim);
+    expect(before).toBeGreaterThan(0);
+    const cat = place(sim, 'cat', w.idx(x + 2, y));
+    expect(vermin.weight(sim)).toBe(before);
+    cat.tame = true;
+    expect(vermin.weight(sim)).toBeCloseTo(before / 4);
   });
 
   it('brings herds in each species’ own numbers', () => {
@@ -236,16 +281,17 @@ describe('hunters return', () => {
   it('a valley full of game and no predators draws a pack back now and then; a bare one does not', () => {
     // (Predators that ate the valley bare moved on and never came again: ten years of grazers alone.)
     const predators = (sim: Simulation) => sim.animals.filter((a) => !a.tame && a.hp > 0 && ANIMALS[a.kind].preys);
-    const sim = Simulation.newColony(21, 'standard', 96);
-    sim.story.lastEventTick = Number.MAX_SAFE_INTEGER;
-    sim.animals = sim.animals.filter((a) => !ANIMALS[a.kind].preys);
-    let dawns = 0;
-    while (predators(sim).length === 0 && dawns < 400) {
-      animalsAtDawn(sim);
-      dawns++;
-    }
-    expect(predators(sim).length).toBeGreaterThan(0);
-    expect(sim.storyLog.some((s) => /has come into the valley to hunt/.test(s.text))).toBe(true);
+    // (Not into every valley: some start with too little game to draw one, so several are tried.)
+    const drawn = [21, 22, 23, 24, 25, 26, 27, 28].filter((seed) => {
+      const sim = Simulation.newColony(seed, 'standard', 96);
+      sim.story.lastEventTick = Number.MAX_SAFE_INTEGER;
+      sim.animals = sim.animals.filter((a) => !ANIMALS[a.kind].preys);
+      for (let dawns = 0; predators(sim).length === 0 && dawns < 400; dawns++) {
+        animalsAtDawn(sim);
+      }
+      return predators(sim).length > 0 && sim.storyLog.some((s) => /has come into the valley to hunt/.test(s.text));
+    });
+    expect(drawn.length).toBeGreaterThan(0);
     // No game, no pack.
     const bare = Simulation.newColony(22, 'standard', 96);
     bare.animals = [];

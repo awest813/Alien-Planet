@@ -1,4 +1,5 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { ANIMALS } from '../sim/defs';
 
 // A stand-in for Web Audio that records what's made and started, so the sound's decisions can be checked
 // without a browser.
@@ -228,5 +229,23 @@ describe('sound', () => {
     sound.update(scene({ paused: true }));
     expect(sinceNow(later).filter((s) => s.kind === 'osc').length).toBeLessThanOrEqual(12);
     sound.configure({ enabled: true, score: false, master: 0.7, music: 0.8, effects: 0.8 });
+  });
+
+  it('gives every kind of animal a voice but the hare, the sloth and the tortoise', () => {
+    clock = 100000;
+    for (const kind of Object.keys(ANIMALS)) {
+      const from = started.length;
+      const from0 = clock;
+      // Two minutes with one in view, by night (when wolves howl).
+      for (let frame = 0; frame < 120 * 10; frame++) {
+        clock = from0 + frame / 10;
+        sound.update(scene({ night: true, creatures: [{ id: 50, kind, pan: 0, angry: false }] }));
+      }
+      const calls = sinceNow(from).filter((s) => s.kind === (kind === 'crawler' ? 'noise' : 'osc')).length;
+      const silent = ['hare', 'sloth', 'tortoise'].includes(kind);
+      expect(calls > 0, kind).toBe(!silent);
+      // (Out of view, its next call is forgotten.)
+      sound.update(scene());
+    }
   });
 });

@@ -958,8 +958,10 @@ export function HelpScreen({ onClose }: { onClose: () => void }) {
             want a dry day; a <b>tea table</b> is best with berry tea on it, and a <b>hot bath</b> needs wood.
           </li>
           <li>
-            <b>Tame</b> animals for their produce: deer give milk, muskoxen wool (spin it into cloth), grouse eggs.
-            Wolves hunt deer and hares but leave people alone unless hunted themselves.
+            <b>Tame</b> animals for their produce: deer, goats, bison and camels give milk, muskoxen wool (spin it into
+            cloth), grouse, penguins and tortoises eggs. Dogs, boars, wolves, bears and tigers guard the colony, and a
+            cat keeps most vermin out of the stores. Wolves, foxes and tigers hunt other animals but leave people alone
+            unless hunted themselves.
           </li>
           <li>
             Weather matters: rain chills, droughts stunt crops, storms start fires. Traders visit now and then: open{' '}

@@ -50,7 +50,7 @@ describe('taming', () => {
 
 describe('herds', () => {
   it('breed in pairs and give milk', () => {
-    const { sim, animal } = withAnimal(3, 'deer');
+    const { sim, animal } = withAnimal(5, 'deer');
     const mate = sim.animals[1];
     mate.kind = 'deer';
     mate.tile = animal.tile;

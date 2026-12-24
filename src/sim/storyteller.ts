@@ -1,5 +1,5 @@
 import { SIGNAL_RAID_WEIGHT, transmitting } from './beacon';
-import { herdArrives, herdsWary, manhuntersArrive, packDueIn, wildCap, wildCount } from './animals';
+import { herdArrives, huntersNews, herdsWary, manhuntersArrive, packDueIn, wildCap, wildCount } from './animals';
 import { inAbout } from './arrivals';
 import { maybeSendAllies, spawnRaid, weaponScore } from './combat';
 import { TICKS_PER_HOUR, populationFor } from './constants';
@@ -144,6 +144,9 @@ const raidShare = (sim: Simulation) =>
 const animalLabel = (kind: string) => ANIMALS[kind].plural;
 const friendlyFaction = () => FACTIONS.find((f) => !f.hostile)!;
 
+// A tame cat about the place keeps most of the vermin off.
+const hasCat = (sim: Simulation) => sim.animals.some((a) => a.kind === 'cat' && a.tame && a.hp > 0);
+
 // Food vermin can get at: in stockpiles on the floor (not on a shelf or in an icebox), and not frozen.
 function verminCanReach(sim: Simulation): { tiles: number[]; total: number } {
   const w = sim.world;
@@ -204,7 +207,7 @@ function attack(sim: Simulation, siege: boolean): boolean {
   return true;
 }
 
-const EVENTS: EventDef[] = [
+export const EVENTS: EventDef[] = [
   {
     key: 'raid',
     minDay: 4,
@@ -252,7 +255,8 @@ const EVENTS: EventDef[] = [
     minDay: 20,
     cooldownDays: 12,
     threat: true,
-    weight: (sim) => (verminCanReach(sim).total < 30 ? 0 : sim.season === 'Winter' ? 0.7 : 0.15),
+    weight: (sim) =>
+      verminCanReach(sim).total < 30 ? 0 : (sim.season === 'Winter' ? 0.7 : 0.15) * (hasCat(sim) ? 0.25 : 1),
     run: (sim) => {
       const { tiles } = verminCanReach(sim);
       const w = sim.world;
@@ -412,11 +416,7 @@ const EVENTS: EventDef[] = [
       const kind = sim.animals[sim.animals.length - 1].kind;
       // Predators are news, not good news.
       if (ANIMALS[kind].preys) {
-        sim.addLog(
-          `A pack of ${count} ${animalLabel(kind)} has come into the valley to hunt. They leave people alone unless provoked.`,
-          'warn',
-          true,
-        );
+        sim.addLog(huntersNews(kind, count), 'warn', true);
       } else {
         const arrivals =
           count === 1 ? `A ${ANIMALS[kind].name.toLowerCase()} has` : `A group of ${count} ${animalLabel(kind)} has`;

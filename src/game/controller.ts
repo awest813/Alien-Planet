@@ -509,7 +509,7 @@ export const TOOLS: ToolDef[] = [
     hotkey: 'v',
     tool: { kind: 'hunt' },
     group: 'orders',
-    hint: 'Drag over animals to hunt them for meat and leather (boars fight back). Hunters go up to about 48 tiles from home; the Village screen can keep a breeding pair of each kind',
+    hint: 'Drag over animals to hunt them for meat and leather (boars, bears and tigers fight back). Hunters go up to about 48 tiles from home; the Village screen can keep a breeding pair of each kind',
   },
   {
     id: 'tame',
@@ -517,7 +517,7 @@ export const TOOLS: ToolDef[] = [
     hotkey: '',
     tool: { kind: 'tame' },
     group: 'orders',
-    hint: 'Drag over wild animals to tame them: deer give milk, muskoxen wool, grouse eggs; boars and wolves guard the colony; pairs breed',
+    hint: 'Drag over wild animals to tame them: deer and goats give milk, muskoxen wool, grouse eggs; dogs, boars and wolves guard the colony; a cat keeps vermin down; pairs breed',
   },
   {
     id: 'capture',

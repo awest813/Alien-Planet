@@ -623,7 +623,13 @@ function migrate(sim: Simulation): void {
   }
 }
 
-// A valley full of game with no hunters in it draws them back, now and then: a pack (wolves or foxes, by the land)
+// Word of predators come to hunt: a pack, or one on its own.
+export const huntersNews = (kind: string, count: number): string =>
+  count === 1
+    ? `A ${ANIMALS[kind].name.toLowerCase()} has come into the valley to hunt. It leaves people alone unless provoked.`
+    : `A pack of ${count} ${ANIMALS[kind].plural} has come into the valley to hunt. They leave people alone unless provoked.`;
+
+// A valley full of game with no hunters in it draws them back, now and then: a pack (wolves, foxes or tigers, by the land)
 // comes in from the edge. (Predators that ate the valley bare moved on, and none came again: in a ten-year game
 // without hunting, the wolves were gone after the first year, and only grazers were left.)
 const HUNTERS_RETURN = 0.03;
@@ -640,11 +646,7 @@ function huntersReturn(sim: Simulation): void {
   const count = herdArrives(sim, false, true);
   if (count > 0) {
     const kind = sim.animals[sim.animals.length - 1].kind;
-    sim.addLog(
-      `A pack of ${count} ${ANIMALS[kind].plural ?? ANIMALS[kind].name.toLowerCase()} has come into the valley to hunt. They leave people alone unless provoked.`,
-      'warn',
-      true,
-    );
+    sim.addLog(huntersNews(kind, count), 'warn', true);
   }
 }
 

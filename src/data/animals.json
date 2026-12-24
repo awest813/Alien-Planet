@@ -57,12 +57,12 @@
     "weight": 1.6,
     "revengeChance": 0.85,
     "bite": [0.12, 0.2],
-    "description": "Hunts deer and hares, and fights back hard when hunted.",
+    "description": "Hunts deer, goats and hares, and fights back hard when hunted.",
     "wildness": 0.55,
     "breedChance": 0.2,
     "guard": true,
     "group": [2, 4],
-    "preys": ["deer", "hare", "grouse"]
+    "preys": ["deer", "hare", "grouse", "goat", "penguin"]
   },
   "fox": {
     "name": "Fox",
@@ -75,11 +75,11 @@
     "weight": 1.5,
     "revengeChance": 0.2,
     "bite": [0.05, 0.1],
-    "description": "A small hunter of hares and grouse; shy of people.",
+    "description": "A small hunter of hares, grouse and penguins; shy of people.",
     "wildness": 0.4,
     "breedChance": 0.25,
     "group": [1, 2],
-    "preys": ["hare", "grouse"]
+    "preys": ["hare", "grouse", "penguin"]
   },
   "muskox": {
     "name": "Muskox",
@@ -150,5 +150,183 @@
     "breedChance": 0,
     "plural": "great beasts",
     "group": [1, 1]
+  },
+  "cat": {
+    "name": "Cat",
+    "plural": "cats",
+    "hp": 0.4,
+    "speed": 1.2,
+    "meat": 2,
+    "leather": 1,
+    "fleeRange": 2,
+    "weight": 1.2,
+    "revengeChance": 0.1,
+    "bite": [0.02, 0.05],
+    "description": "A stray. A tame one keeps most vermin out of the stores.",
+    "wildness": 0.05,
+    "breedChance": 0.35,
+    "group": [1, 2]
+  },
+  "dog": {
+    "name": "Dog",
+    "plural": "dogs",
+    "hp": 0.8,
+    "speed": 1.2,
+    "meat": 4,
+    "leather": 2,
+    "fleeRange": 0,
+    "weight": 1.2,
+    "revengeChance": 0.3,
+    "bite": [0.09, 0.15],
+    "description": "A stray, easily won over. Tame ones guard the colony.",
+    "wildness": 0,
+    "breedChance": 0.3,
+    "guard": true,
+    "group": [1, 3]
+  },
+  "bison": {
+    "name": "Bison",
+    "plural": "bison",
+    "hp": 2.6,
+    "speed": 0.95,
+    "meat": 28,
+    "leather": 10,
+    "fleeRange": 2,
+    "weight": 1.2,
+    "revengeChance": 0.4,
+    "bite": [0.11, 0.18],
+    "description": "A great shaggy grazer that may charge its hunter. Tame ones give milk.",
+    "wildness": 0.4,
+    "breedChance": 0.2,
+    "group": [3, 5],
+    "produce": {
+      "item": "milk",
+      "count": 7
+    }
+  },
+  "sloth": {
+    "name": "Sloth",
+    "plural": "sloths",
+    "hp": 0.6,
+    "speed": 0.35,
+    "meat": 5,
+    "leather": 2,
+    "fleeRange": 0,
+    "weight": 1,
+    "description": "In no hurry at all. Lives in the deep forest and lets anyone walk up to it.",
+    "wildness": 0.05,
+    "breedChance": 0.15,
+    "group": [1, 2]
+  },
+  "tiger": {
+    "name": "Tiger",
+    "plural": "tigers",
+    "hp": 1.7,
+    "speed": 1.3,
+    "meat": 12,
+    "leather": 7,
+    "fleeRange": 0,
+    "weight": 0.8,
+    "revengeChance": 0.9,
+    "bite": [0.15, 0.24],
+    "description": "Hunts deer, boars and goats, and is deadly when hunted. A tame one is a fearsome guard.",
+    "wildness": 0.75,
+    "breedChance": 0.12,
+    "guard": true,
+    "group": [1, 2],
+    "preys": ["deer", "boar", "goat"]
+  },
+  "bear": {
+    "name": "Bear",
+    "plural": "bears",
+    "hp": 2.2,
+    "speed": 1.05,
+    "meat": 20,
+    "leather": 9,
+    "fleeRange": 0,
+    "weight": 0.8,
+    "revengeChance": 0.8,
+    "bite": [0.13, 0.22],
+    "description": "Forages alone and minds its own business until it is hurt. A tame one guards the colony.",
+    "wildness": 0.65,
+    "breedChance": 0.12,
+    "guard": true,
+    "group": [1, 2]
+  },
+  "goat": {
+    "name": "Goat",
+    "plural": "goats",
+    "hp": 0.7,
+    "speed": 1.05,
+    "meat": 8,
+    "leather": 3,
+    "fleeRange": 3,
+    "weight": 1.6,
+    "revengeChance": 0.1,
+    "bite": [0.04, 0.08],
+    "description": "Sure-footed and easily tamed. Tame ones give a little milk.",
+    "wildness": 0.1,
+    "breedChance": 0.35,
+    "group": [2, 4],
+    "produce": {
+      "item": "milk",
+      "count": 3
+    }
+  },
+  "camel": {
+    "name": "Camel",
+    "plural": "camels",
+    "hp": 1.8,
+    "speed": 1.0,
+    "meat": 18,
+    "leather": 7,
+    "fleeRange": 2,
+    "weight": 2.4,
+    "revengeChance": 0.15,
+    "bite": [0.06, 0.12],
+    "description": "At home in the desert. Tame ones give milk.",
+    "wildness": 0.25,
+    "breedChance": 0.2,
+    "group": [2, 4],
+    "produce": {
+      "item": "milk",
+      "count": 5
+    }
+  },
+  "penguin": {
+    "name": "Penguin",
+    "plural": "penguins",
+    "hp": 0.4,
+    "speed": 0.6,
+    "meat": 4,
+    "leather": 1,
+    "fleeRange": 2,
+    "weight": 2,
+    "description": "Waddles about the tundra in company. Tame ones lay eggs.",
+    "wildness": 0.15,
+    "breedChance": 0.35,
+    "group": [4, 7],
+    "produce": {
+      "item": "egg",
+      "count": 1
+    }
+  },
+  "tortoise": {
+    "name": "Tortoise",
+    "plural": "tortoises",
+    "hp": 1.4,
+    "speed": 0.3,
+    "meat": 5,
+    "leather": 1,
+    "fleeRange": 0,
+    "weight": 1.4,
+    "description": "Slow, patient and hard to hurt. Tame ones lay eggs.",
+    "wildness": 0.05,
+    "breedChance": 0.12,
+    "group": [1, 3],
+    "produce": {
+      "item": "egg",
+      "count": 1
+    }
   }
 }

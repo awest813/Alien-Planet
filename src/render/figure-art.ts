@@ -124,6 +124,36 @@ export function createFigureTextures(scene: Phaser.Scene): void {
   }
 }
 
+// Coats: the main colour, its markings, and the muzzle and belly.
+const CAT_COATS = [
+  ['#e09a4c', '#b06a2a', '#f8ecd8'],
+  ['#8d9098', '#5c5f68', '#e4e4e6'],
+  ['#3a363c', '#242026', '#f0eee8'],
+  ['#f0e8da', '#c08a52', '#ffffff'],
+];
+const DOG_COATS = [
+  ['#c8935a', '#8a5c30', '#f2e2c6'],
+  ['#4a4244', '#2c2628', '#c8905a'],
+  ['#efe8dc', '#8a6244', '#ffffff'],
+];
+
+// The picture for an animal: strays each keep a coat of their own, by their id.
+export const animalTexture = (kind: string, id: number): string =>
+  kind === 'cat'
+    ? `animal-cat-${id % CAT_COATS.length}`
+    : kind === 'dog'
+      ? `animal-dog-${id % DOG_COATS.length}`
+      : `animal-${kind}`;
+
+// How much larger than drawn the biggest are shown.
+export const ANIMAL_SCALE: Record<string, number> = {
+  greatBeast: 1.8,
+  bison: 1.25,
+  bear: 1.2,
+  camel: 1.25,
+  tiger: 1.15,
+};
+
 // Side-on animals, facing right. Each part in the coat's own tones: `finish` gives them their light and outline.
 export function createAnimalTextures(scene: Phaser.Scene): void {
   const draw = (key: string, paint: (c: Ctx) => void) =>
@@ -261,6 +291,168 @@ export function createAnimalTextures(scene: Phaser.Scene): void {
     dot(c, 11, 8, '#d8f0a0');
     dot(c, 13, 8, '#d8f0a0');
     dot(c, 14, 10, '#5a5248', 1, 2);
+  });
+  // Strays come in several coats (see animalTexture).
+  CAT_COATS.forEach(([coat, dark, belly], k) =>
+    draw(`cat-${k}`, (c) => {
+      legs(c, coat, dark, 5, 9, 11, 3);
+      dot(c, 4, 8, coat, 7, 3);
+      dot(c, 5, 8, dark, 1, 2);
+      dot(c, 7, 8, dark, 1, 2);
+      dot(c, 5, 10, belly, 5, 1);
+      dot(c, 3, 4, coat, 1, 5);
+      dot(c, 2, 3, dark, 1, 2);
+      dot(c, 9, 5, coat, 4, 4);
+      dot(c, 9, 4, dark);
+      dot(c, 12, 4, dark);
+      dot(c, 11, 7, belly, 2, 1);
+      dot(c, 12, 6, '#8fd06a');
+    }),
+  );
+  DOG_COATS.forEach(([coat, dark, belly], k) =>
+    draw(`dog-${k}`, (c) => {
+      legs(c, coat, dark, 4, 9, 10, 4);
+      dot(c, 3, 7, coat, 8, 3);
+      dot(c, 5, 7, dark, 3, 2);
+      dot(c, 4, 10, belly, 6, 1);
+      dot(c, 2, 4, coat, 1, 4);
+      dot(c, 1, 3, belly, 1, 2);
+      dot(c, 9, 4, coat, 4, 4);
+      dot(c, 9, 4, dark, 1, 4);
+      dot(c, 13, 6, belly, 2, 2);
+      dot(c, 14, 6, '#1c1a1e');
+      dot(c, 11, 8, '#c8403a', 1, 1);
+      dot(c, 12, 5, '#1c1a1e');
+    }),
+  );
+  draw('bison', (c) => {
+    // High at the shoulder and dark in front, falling away behind.
+    legs(c, '#4a3424', '#2c1f16', 2, 10, 10, 4);
+    dot(c, 1, 6, '#8a6340', 6, 5);
+    dot(c, 0, 6, '#5a3f28', 1, 4);
+    dot(c, 5, 3, '#6a4a30', 5, 8);
+    dot(c, 6, 2, '#7d5939', 3, 1);
+    dot(c, 8, 4, '#4a3424', 5, 7);
+    dot(c, 12, 6, '#3a281b', 3, 5);
+    dot(c, 11, 11, '#2c1f16', 2, 2);
+    dot(c, 11, 4, '#e8dcc0', 1, 2);
+    dot(c, 14, 4, '#e8dcc0', 1, 2);
+    dot(c, 13, 7, '#f0e4d0');
+  });
+  draw('sloth', (c) => {
+    // Flat out on its belly, long arms ahead of it, smiling.
+    dot(c, 2, 8, '#9a8462', 9, 5);
+    dot(c, 3, 7, '#ab9672', 6, 1);
+    dot(c, 4, 9, '#7f8a52', 3, 1);
+    dot(c, 7, 11, '#7d6a4c', 3, 1);
+    dot(c, 1, 11, '#7d6a4c', 3, 2);
+    dot(c, 11, 11, '#8a7555', 4, 2);
+    dot(c, 15, 12, '#efe6cf');
+    dot(c, 1, 13, '#efe6cf', 2, 1);
+    dot(c, 9, 5, '#ab9672', 5, 5);
+    dot(c, 10, 6, '#eadcbe', 4, 3);
+    dot(c, 10, 7, '#5a4430', 1, 1);
+    dot(c, 13, 7, '#5a4430', 1, 1);
+    dot(c, 12, 7, '#1c1a1e');
+    dot(c, 11, 9, '#5a4430', 2, 1);
+  });
+  draw('tiger', (c) => {
+    legs(c, '#d9822e', '#8a4c1a', 3, 10, 10, 4);
+    dot(c, 2, 7, '#e8923a', 9, 3);
+    dot(c, 3, 6, '#e8923a', 7, 1);
+    dot(c, 3, 10, '#f8eedc', 7, 1);
+    dot(c, 0, 4, '#e8923a', 1, 4);
+    dot(c, 1, 7, '#e8923a');
+    dot(c, 0, 4, '#241a18', 1, 1);
+    dot(c, 0, 6, '#241a18', 1, 1);
+    for (const x of [3, 5, 7]) {
+      dot(c, x, 6, '#241a18', 1, 3);
+    }
+    dot(c, 10, 4, '#e8923a', 4, 5);
+    dot(c, 10, 3, '#241a18');
+    dot(c, 13, 3, '#241a18');
+    dot(c, 11, 4, '#241a18', 2, 1);
+    dot(c, 10, 6, '#241a18');
+    dot(c, 13, 7, '#f8eedc', 2, 2);
+    dot(c, 11, 8, '#f8eedc', 2, 1);
+    dot(c, 15, 7, '#c8606a');
+    dot(c, 13, 5, '#d8f06a');
+  });
+  draw('bear', (c) => {
+    // A hump at the shoulder, a big low head, round ears and a pale muzzle.
+    dot(c, 1, 11, '#5e402a', 3, 3);
+    dot(c, 8, 11, '#5e402a', 3, 3);
+    dot(c, 4, 11, '#35241a', 2, 2);
+    dot(c, 7, 11, '#35241a', 1, 2);
+    dot(c, 1, 6, '#74502f', 9, 5);
+    dot(c, 0, 7, '#5e402a', 1, 3);
+    dot(c, 5, 4, '#86603c', 4, 2);
+    dot(c, 2, 5, '#86603c', 3, 1);
+    dot(c, 2, 10, '#5e402a', 7, 1);
+    dot(c, 9, 5, '#86603c', 5, 6);
+    dot(c, 8, 3, '#74502f', 2, 2);
+    dot(c, 12, 3, '#74502f', 2, 2);
+    dot(c, 9, 4, '#c79a6c');
+    dot(c, 12, 4, '#c79a6c');
+    dot(c, 12, 8, '#d9b78c', 3, 2);
+    dot(c, 14, 7, '#1c1a1e', 1, 1);
+    dot(c, 10, 7, '#1c1a1e');
+    dot(c, 13, 6, '#1c1a1e');
+  });
+  draw('goat', (c) => {
+    legs(c, '#b8aea0', '#857b6e', 4, 9, 10, 4);
+    dot(c, 3, 7, '#e8e2d6', 8, 3);
+    dot(c, 4, 7, '#a08a70', 3, 2);
+    dot(c, 4, 10, '#cfc6b6', 6, 1);
+    dot(c, 2, 6, '#e8e2d6', 1, 2);
+    dot(c, 10, 4, '#e8e2d6', 3, 4);
+    dot(c, 13, 5, '#d4cabb', 1, 2);
+    dot(c, 9, 1, '#7a6a54', 1, 2);
+    dot(c, 10, 2, '#7a6a54', 1, 2);
+    dot(c, 9, 5, '#a08a70', 1, 1);
+    dot(c, 12, 8, '#f6f2ea', 1, 2);
+    dot(c, 12, 5, '#1c1a1e');
+  });
+  draw('camel', (c) => {
+    legs(c, '#b98e58', '#80603a', 3, 9, 9, 5);
+    dot(c, 2, 6, '#cda068', 9, 4);
+    dot(c, 4, 3, '#b98e58', 4, 1);
+    dot(c, 3, 4, '#cda068', 6, 2);
+    dot(c, 5, 2, '#a87e4a', 2, 1);
+    dot(c, 1, 6, '#80603a', 1, 3);
+    dot(c, 11, 5, '#cda068', 1, 4);
+    dot(c, 11, 1, '#cda068', 2, 6);
+    dot(c, 13, 2, '#d9b07a', 2, 2);
+    dot(c, 11, 0, '#80603a');
+    dot(c, 13, 2, '#1c1a1e');
+    dot(c, 15, 3, '#80603a');
+  });
+  draw('penguin', (c) => {
+    dot(c, 6, 3, '#23262f', 5, 10);
+    dot(c, 5, 6, '#2e323d', 1, 6);
+    dot(c, 11, 6, '#23262f', 1, 5);
+    dot(c, 7, 6, '#f4f4f0', 4, 7);
+    dot(c, 8, 4, '#f4f4f0', 2, 1);
+    dot(c, 9, 6, '#f2c04a', 2, 1);
+    dot(c, 11, 4, '#f0a03a', 2, 1);
+    dot(c, 9, 4, '#1c1a1e');
+    dot(c, 5, 7, '#454a58', 2, 4);
+    dot(c, 6, 13, '#f0a03a', 2, 1);
+    dot(c, 9, 13, '#f0a03a', 2, 1);
+  });
+  draw('tortoise', (c) => {
+    dot(c, 3, 11, '#7c8450', 2, 3);
+    dot(c, 9, 11, '#7c8450', 2, 3);
+    dot(c, 1, 11, '#7c8450', 1, 1);
+    dot(c, 2, 8, '#5f4c2e', 10, 4);
+    dot(c, 3, 6, '#7a6239', 8, 2);
+    dot(c, 5, 5, '#8d7345', 4, 1);
+    dot(c, 4, 7, '#b0935a', 2, 2);
+    dot(c, 8, 7, '#b0935a', 2, 2);
+    dot(c, 6, 9, '#b0935a', 2, 2);
+    dot(c, 2, 11, '#c0a870', 10, 1);
+    dot(c, 12, 7, '#949c62', 3, 3);
+    dot(c, 13, 8, '#1c1a1e');
   });
   draw('boar', (c) => {
     legs(c, '#3a2c27', '#241a17', 3, 9, 11, 3);
