@@ -16,11 +16,30 @@ with esbuild for speed (see ROADMAP).
   touch, and in Firefox and Chromium, but hasn't been tried on an iPhone itself; nor has the game as a whole on a
   phone's own browser. That needs the device.
 
+- **Colonies that run out of food:** most hours spent starving are in colonies with nothing left to eat, whose
+  colonists carry on with other work, or relax, rather than all turning to finding food.
+- **Speed of big colonies:** about 70 ms per 1,000 ticks with 15 colonists on 192×192, against a budget of 60, spread
+  thinly over many functions.
+
 By design, and not gaps: saves from before version 16 can't be loaded (the game says so); island colonies have
 the hardest start (see below); marriages rarely end.
 
 ## Closed in this pass
 
+- **Arming, helpings, and feeding the helpless** (100 playtests of 16 days: no crashes or broken invariants, 5 colonies
+  lost, as before):
+  - Spare weapons and armor were taken nearest first, so a colonist went through a knife and a short bow on the way to
+    the longbow. The best is taken at once now, a little less for the walk.
+  - Someone famished took one loaf, which fills not half a stomach, and was soon back for more. They take as many small
+    meals as they've room for.
+  - After a bad raid every doctor went from wound to wound while the downed starved beside a full larder. Once someone
+    else is tending, the starving are fed. 16 set-up colonies with four down and two doctors: first fed after 0.4 hours,
+    not 1.1; hours starving 101 to 64; wounds waited a little longer (440 to 480 wound-hours); nobody died in either.
+  - Working out regions and rooms afresh (whenever a wall goes up or rock is mined) takes about a third less time, with
+    play the same to the tick.
+  - Not moved by any of it: 24 harsh colonies × 36 days went from 4,319 to 4,425 hours starving, survivors 143 of 145
+    to 144 of 146, mood level. Most of that hunger is colonies with no food at all. A grown colony's speed (15
+    colonists, 192×192) is level within the noise, at about 70 ms per 1,000 ticks against the budget of 60.
 - **Crafts, evenings and speed** (an audit of crafting, recreation, simulation speed and drawing; 100 playtests of 16
   days on mixed lands had no crashes or broken invariants, and drawing takes about 3 ms of script a frame):
   - Iron tool kits were the same as granite ones for twice the materials: they now come out four points of quality

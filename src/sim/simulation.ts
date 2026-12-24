@@ -43,6 +43,7 @@ import {
   type FeatureDef,
   type JoyKind,
   type JoySpec,
+  type ItemDef,
 } from './defs';
 import {
   angered,
@@ -596,6 +597,8 @@ const WOOD = itemId('wood');
 const WEAPON_UPGRADE = 1.15;
 // A different kind of weapon (a longbow over a recurve) only needs to be somewhat better.
 const NEW_WEAPON_UPGRADE = 1.03;
+// A tile's walk takes this share off how good a spare weapon or piece of armor looks.
+const GEAR_WALK = 0.004;
 // Raiders this close send undrafted colonists running for shelter.
 const SHELTER_RANGE = 14;
 const TOOL_KIT = itemId('toolKit');
@@ -3495,7 +3498,11 @@ export class Simulation {
         this.urgentPatient(c)
       ) {
         this.endJob(c);
-        if (!(this.exposedPatient(c) && this.tryRescue(c)) && !this.tryTend(c)) {
+        if (
+          !(this.exposedPatient(c) && this.tryRescue(c)) &&
+          !(this.othersTending(c) && this.tryFeed(c, STARVING_PATIENT)) &&
+          !this.tryTend(c)
+        ) {
           this.tryRescue(c);
         }
       }
@@ -3906,6 +3913,7 @@ export class Simulation {
         // bringing food to anyone downed and hungry.
         return (
           (this.exposedPatient(c) && this.tryRescue(c)) ||
+          (this.othersTending(c) && this.tryFeed(c, STARVING_PATIENT)) ||
           this.tryTend(c, true) ||
           this.tryFeed(c, STARVING_PATIENT) ||
           this.tryTend(c) ||
@@ -6303,7 +6311,7 @@ export class Simulation {
         return;
       }
       const def = itemDef(job.item);
-      const wanted = def.category === 'meal' ? 1 : Math.max(1, Math.ceil((1 - c.needs.food) / def.nutrition));
+      const wanted = helping(def, c.needs.food);
       c.carrying = w.pickUp(job.source, wanted);
       this.release(c, `i${job.source}`);
       this.headToTable(c, job);
@@ -6370,7 +6378,7 @@ export class Simulation {
       return false;
     }
     const def = itemDef(held.item);
-    const wanted = def.category === 'meal' ? 1 : Math.max(1, Math.ceil((1 - c.needs.food) / def.nutrition));
+    const wanted = helping(def, c.needs.food);
     return held.count <= wanted;
   }
 
@@ -8107,25 +8115,37 @@ export class Simulation {
     const current = score(c.weapon, c.weaponQuality, c.weaponWear ?? 1);
     const armorValue = (item: number, wear: number) => itemDef(item).armor!.protection * (0.5 + 0.5 * wear);
     const armorNow = c.armor ? armorValue(c.armor.item, c.armor.wear) : 0;
-    const kit = this.nearestItem(
-      (item) => !!itemDef(item).weapon || !!itemDef(item).armor,
-      c.tile,
-      (i) => {
-        const type = w.itemType[i];
-        if (type === NONE || this.regions.region[i] !== region || this.itemTaken(i, c)) {
-          return false;
+    // The best there is, a little less for the walk there. (The nearest that was any better at all, it was: a
+    // militia armed itself out of a pile of spares one step up at a time, every step a trip.)
+    let kit: number | undefined;
+    let best = 0;
+    for (const i of w.tilesWithItems((item) => !!itemDef(item).weapon || !!itemDef(item).armor)) {
+      if (this.regions.region[i] !== region || this.itemTaken(i, c)) {
+        continue;
+      }
+      const type = w.itemType[i];
+      const def = itemDef(type);
+      let gain: number;
+      if (def.weapon) {
+        const now = current * (def.weapon === c.weapon ? WEAPON_UPGRADE : NEW_WEAPON_UPGRADE);
+        const then = score(def.weapon, w.quality[i], w.fresh[i] > 0 ? w.fresh[i] : 1);
+        if (then <= now) {
+          continue;
         }
-        const def = itemDef(type);
-        if (def.weapon) {
-          return (
-            score(def.weapon, w.quality[i], w.fresh[i] > 0 ? w.fresh[i] : 1) >
-            current * (def.weapon === c.weapon ? WEAPON_UPGRADE : NEW_WEAPON_UPGRADE)
-          );
+        gain = then / current;
+      } else {
+        const then = armorValue(type, w.fresh[i]);
+        if (then <= armorNow * 1.25 + 0.02) {
+          continue;
         }
-        return !!def.armor && armorValue(type, w.fresh[i]) > armorNow * 1.25 + 0.02;
-      },
-      1,
-    )[0];
+        gain = 1 + then - armorNow;
+      }
+      gain /= 1 + w.distance(c.tile, i) * GEAR_WALK;
+      if (gain > best || (gain === best && i < kit!)) {
+        best = gain;
+        kit = i;
+      }
+    }
     const path = kit !== undefined ? this.pathfinder.find(c.tile, [kit]) : null;
     if (kit === undefined || !path) {
       return false;
@@ -8489,6 +8509,12 @@ export class Simulation {
         !this.isReserved(`fd${p.id}`, c) &&
         this.regions.region[p.tile] === region,
     );
+  }
+
+  // Whether someone else is seeing to wounds already: then the starving come before the rest of the bleeding. (After a
+  // bad raid three doctors went from wound to wound for six hours beside a full larder, and nobody on their backs ate.)
+  private othersTending(c: Colonist): boolean {
+    return this.anyoneHere((o) => o !== c && o.job?.type === 'tend');
   }
 
   // Whether any doctor is up and about.
@@ -9228,7 +9254,7 @@ export class Simulation {
         return;
       }
       const def = itemDef(job.item);
-      const wanted = def.category === 'meal' ? 1 : Math.max(1, Math.ceil((1 - patient.needs.food) / def.nutrition));
+      const wanted = helping(def, patient.needs.food);
       c.carrying = w.pickUp(job.source, wanted);
       this.release(c, `i${job.source}`);
       job.stage = 1;
@@ -9877,6 +9903,12 @@ const MEND_FILLED = 0.9;
 export function batchSize(recipe: RecipeDef): number {
   return recipe.mend ? 1 : Math.max(1, Math.min(MAX_BATCH, Math.floor(BATCH_WORK / recipe.work)));
 }
+
+// How many of a food someone this hungry takes: raw food to fill them, a plate of a meal, or as many small ones
+// (bread, cheese) as they've room for. (One loaf fills not half a stomach, and the famished were back for more within
+// hours, a second walk and a second meal without a table.)
+const helping = (def: ItemDef, food: number): number =>
+  Math.max(1, def.category === 'meal' ? Math.floor((1 - food) / def.nutrition) : Math.ceil((1 - food) / def.nutrition));
 
 // Whether an ingredient is something the colonists could eat instead.
 const ingredientIsFood = (ing: Ingredient): boolean =>

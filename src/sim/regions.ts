@@ -12,71 +12,57 @@ export interface PassRegions {
 // Flood-fills walkable tiles into connected regions, giving O(1) reachability checks. (Redone whenever walls go
 // up or rock is mined, so it's kept lean: passability read once per tile, neighbours by arithmetic.)
 export function computePassRegions(world: World): PassRegions {
-  const region = new Int32Array(world.size).fill(-1);
-  const sizes: number[] = [];
-  const open = new Uint8Array(world.size);
+  const region = new Int32Array(world.size);
   for (let i = 0; i < world.size; i++) {
-    open[i] = world.isPassable(i) ? 1 : 0;
+    region[i] = world.isPassable(i) ? UNSEEN : SHUT;
   }
+  const sizes: number[] = [];
   const queue = new Int32Array(world.size);
   for (let start = 0; start < world.size; start++) {
-    if (region[start] !== -1 || !open[start]) {
-      continue;
+    if (region[start] === UNSEEN) {
+      sizes.push(Math.abs(flood(region, world.width, world.height, start, sizes.length, queue)));
     }
-    const id = sizes.length;
-    region[start] = id;
-    const size = flood(
-      world,
-      start,
-      queue,
-      (n) => region[n] === -1 && open[n] === 1,
-      (n) => (region[n] = id),
-    );
-    sizes.push(size);
   }
   return { region, sizes };
 }
 
-// Breadth-first from `start` over 4-neighbours that `enter` accepts (marking each with `mark`); returns how many
-// tiles it reached, and whether any lies on the map edge (through `onEdge`).
-function flood(
-  world: World,
-  start: number,
-  queue: Int32Array,
-  enter: (n: number) => boolean,
-  mark: (n: number) => void,
-  onEdge?: () => void,
-): number {
-  const w = world.width;
-  const h = world.height;
+// Not yet reached by any flood, and closed to them.
+const UNSEEN = -2;
+const SHUT = -1;
+
+// Breadth-first from `start` over the 4-neighbours still unseen in `label`, marking each `id`; returns how many tiles
+// it reached, negative if any lies on the map edge. (Plain comparisons, not callbacks: the whole map is gone over each
+// time a wall falls or goes up.)
+function flood(label: Int32Array, w: number, h: number, start: number, id: number, queue: Int32Array): number {
   let head = 0;
   let tail = 0;
+  let edge = false;
+  label[start] = id;
   queue[tail++] = start;
   while (head < tail) {
     const i = queue[head++];
     const x = i % w;
-    const y = (i - x) / w;
-    if (onEdge && (x === 0 || y === 0 || x === w - 1 || y === h - 1)) {
-      onEdge();
+    if (x === 0 || x === w - 1 || i < w || i >= w * (h - 1)) {
+      edge = true;
     }
-    if (x > 0 && enter(i - 1)) {
-      mark(i - 1);
+    if (x > 0 && label[i - 1] === UNSEEN) {
+      label[i - 1] = id;
       queue[tail++] = i - 1;
     }
-    if (x < w - 1 && enter(i + 1)) {
-      mark(i + 1);
+    if (x < w - 1 && label[i + 1] === UNSEEN) {
+      label[i + 1] = id;
       queue[tail++] = i + 1;
     }
-    if (y > 0 && enter(i - w)) {
-      mark(i - w);
+    if (i >= w && label[i - w] === UNSEEN) {
+      label[i - w] = id;
       queue[tail++] = i - w;
     }
-    if (y < h - 1 && enter(i + w)) {
-      mark(i + w);
+    if (i < w * (h - 1) && label[i + w] === UNSEEN) {
+      label[i + w] = id;
       queue[tail++] = i + w;
     }
   }
-  return tail;
+  return edge ? -tail : tail;
 }
 
 export interface Rooms {
@@ -89,31 +75,20 @@ export interface Rooms {
 
 // Rooms are areas bounded by walls, doors, and natural rock.
 export function computeRooms(world: World): Rooms {
-  const room = new Int32Array(world.size).fill(-1);
+  const room = new Int32Array(world.size);
+  for (let i = 0; i < world.size; i++) {
+    room[i] = world.blocksRoom(i) ? SHUT : UNSEEN;
+  }
   const enclosed: boolean[] = [];
   const sizes: number[] = [];
-  const blocked = new Uint8Array(world.size);
-  for (let i = 0; i < world.size; i++) {
-    blocked[i] = world.blocksRoom(i) ? 1 : 0;
-  }
   const queue = new Int32Array(world.size);
   for (let start = 0; start < world.size; start++) {
-    if (room[start] !== -1 || blocked[start]) {
+    if (room[start] !== UNSEEN) {
       continue;
     }
-    const id = sizes.length;
-    room[start] = id;
-    let touchesEdge = false;
-    const size = flood(
-      world,
-      start,
-      queue,
-      (n) => room[n] === -1 && blocked[n] === 0,
-      (n) => (room[n] = id),
-      () => (touchesEdge = true),
-    );
-    sizes.push(size);
-    enclosed.push(!touchesEdge && size <= MAX_ROOM_SIZE);
+    const size = flood(room, world.width, world.height, start, sizes.length, queue);
+    sizes.push(Math.abs(size));
+    enclosed.push(size > 0 && size <= MAX_ROOM_SIZE);
   }
   return { room, enclosed, sizes };
 }

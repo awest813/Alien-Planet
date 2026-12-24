@@ -238,7 +238,7 @@ How the storytelling layer works:
   or blood loss and a colonist collapses; too much and they die, and everyone grieves. Marsh fever is a race
   between severity and immunity that bed rest and tending tilt in the patient's favour. Doctors get out of bed
   for emergencies, and bring food to colonists too hurt to get up (a starving patient before a wound that isn't
-  bleeding). With nobody on their feet to help, a downed colonist crawls out of the cold and, if they're going
+  bleeding, and before any wound once someone else is tending). With nobody on their feet to help, a downed colonist crawls out of the cold and, if they're going
   hungry, to the nearest food.
 - **Combat and raids:** raiders from hostile factions arrive at the map edge, and the warning says when they'll
   reach the colony: on a small map, where the walk is short, they gather at the edge until there's an hour and a
@@ -470,7 +470,7 @@ baths, lawn games and plays, `src/game/music.test.ts` covers the tunes,
 `src/sim/lifespans.test.ts` covers ages, backstories, births, growing up, learning by watching and old age,
 `src/sim/production.test.ts` covers grain and bread, drying racks, clay and iron, kilns and smelters,
 `src/sim/storage.test.ts` covers fires burning wood, stockpile settings, forbidding, shelves, locked doors and
-staying out of the cold, `src/sim/prisoners.test.ts` covers wounded raiders, capture, feeding, recruiting, starving and release, and
+staying out of the cold, `src/sim/gear-and-care.test.ts` covers arming from spares, helpings and feeding the helpless, `src/sim/prisoners.test.ts` covers wounded raiders, capture, feeding, recruiting, starving and release, and
 `src/render/tileset-layout.test.ts` checks the art layout.
 
 `scripts/balance.ts` is a headless balance harness. An autoplayer builds a sensible colony on several seeds,
