@@ -129,7 +129,7 @@ How the living simulation works:
   recreation" while one kind on its own gets old. Players chat over a game, which builds friendships; rivals won't
   sit down together. Everyone
   has a favourite kind, leaning towards their passions, that they get more from; the inspector shows it, and what
-  they've had lately.
+  they've had lately. What they did last time appeals a little less, so evenings vary.
 - **Mood:** 50 plus the sum of current thoughts, such as "Ate a cooked meal" +4, "Ate without a table" −3,
   "Slept in the cold" −5, "Slept in a nice bedroom" +4. Low mood slows work; very low mood can cause a break.
 - **Farming and production:** growing zones are sown and harvested automatically; crops grow by day, faster on
@@ -238,7 +238,7 @@ How the storytelling layer works:
   or blood loss and a colonist collapses; too much and they die, and everyone grieves. Marsh fever is a race
   between severity and immunity that bed rest and tending tilt in the patient's favour. Doctors get out of bed
   for emergencies, and bring food to colonists too hurt to get up (a starving patient before a wound that isn't
-  bleeding). With nobody on their feet to help, a downed colonist crawls out of the cold and, if they're going
+  bleeding, and before any wound once someone else is tending). With nobody on their feet to help, a downed colonist crawls out of the cold and, if they're going
   hungry, to the nearest food.
 - **Combat and raids:** raiders from hostile factions arrive at the map edge, and the warning says when they'll
   reach the colony: on a small map, where the walk is short, they gather at the edge until there's an hour and a
@@ -334,7 +334,8 @@ How the storytelling layer works:
   tile takes down the building first, then the roof, then the floor.
 - **Tool kits:** a crafting bench turns wood and granite chunks into tool kits. Anyone who mines, builds, grows or
   cuts plants picks one up from storage and works 30% faster at those jobs (more with a well-made kit, less with
-  a poor one) until it wears out after about 80 hours of use; the Production screen keeps two spares in stock.
+  a poor one) until it wears out after about 80 hours of use (iron kits, after Smelting, come out finer);
+  the Production screen keeps two spares in stock.
 - **Weather:** clear skies, rain, storms, fog, summer droughts (a day or two) and winter snow come and go in spells
   (shown in the top bar, with the wind). Rain soaks anyone outside, who feel the cold more and grumble about it;
   rain helps crops and droughts halve their growth; fog (mostly of a night and a morning: it lifts through the
@@ -357,7 +358,9 @@ How the storytelling layer works:
   is impassable until you build a bridge over it. Fishing spots on the shore let hunters catch raw fish while
   the colony is short of food; once there's a roof over everyone and food is down to a day and a half, the
   colony's best hunter (two in a colony of seven or more) goes fishing (or, with no fishing spot, hunting)
-  before any other work. In hard frost the shallows freeze from the shore inwards and can be walked
+  before any other work. Anyone starving with nothing in reach to eat leaves ordinary work and fun, whatever their work
+  priorities, for the nearest ripe crop, berry bush (marked or not), fishing spot or marked animal; fires, the hurt and
+  hearths running low still come first. In hard frost the shallows freeze from the shore inwards and can be walked
   across; frozen water can still be fished through the ice, at half the pace, and the ice melts again when it
   warms up.
 - **Sun lamps:** crops beneath them grow day and night, all year, so a heated greenhouse can farm in winter.
@@ -396,6 +399,7 @@ src/
     seasons.ts      The calendar and seasonal temperature
     research.ts     Research state, availability and unlocks
     power.ts        The colony power grid: generators, solar, batteries
+    layout.ts       One field layout for colonists, animals and raiders (for speed)
     animals.ts      Wildlife: wandering, fleeing, predators, revenge, herds, produce and hunting yields
     plants.ts       Trees and berry bushes spreading back over open ground
     art.ts          Sculpture quality, beauty and titles drawn from the colony's story
@@ -469,7 +473,7 @@ baths, lawn games and plays, `src/game/music.test.ts` covers the tunes,
 `src/sim/lifespans.test.ts` covers ages, backstories, births, growing up, learning by watching and old age,
 `src/sim/production.test.ts` covers grain and bread, drying racks, clay and iron, kilns and smelters,
 `src/sim/storage.test.ts` covers fires burning wood, stockpile settings, forbidding, shelves, locked doors and
-staying out of the cold, `src/sim/prisoners.test.ts` covers wounded raiders, capture, feeding, recruiting, starving and release, and
+staying out of the cold, `src/sim/gear-and-care.test.ts` covers arming from spares, helpings and feeding the helpless, `src/sim/layout.test.ts` covers the shared field layouts and tile coordinates, `src/sim/empty-larder.test.ts` covers the starving leaving work to find food, `src/sim/prisoners.test.ts` covers wounded raiders, capture, feeding, recruiting, starving and release, and
 `src/render/tileset-layout.test.ts` checks the art layout.
 
 `scripts/balance.ts` is a headless balance harness. An autoplayer builds a sensible colony on several seeds,

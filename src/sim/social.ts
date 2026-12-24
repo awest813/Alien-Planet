@@ -18,7 +18,11 @@ type NumericTraitField = 'workSpeed' | 'plantSpeed' | 'joyDecay' | 'foodDecay' |
 
 // Product of a multiplicative trait modifier across a colonist's traits (1 if none apply).
 export function traitFactor(c: Colonist, field: NumericTraitField): number {
-  return c.traits.reduce((product, key) => product * (TRAITS[key][field] ?? 1), 1);
+  let product = 1;
+  for (const key of c.traits) {
+    product *= TRAITS[key][field] ?? 1;
+  }
+  return product;
 }
 
 export function traitValue<K extends keyof TraitDef>(c: Colonist, field: K): TraitDef[K] | undefined {
@@ -69,17 +73,26 @@ export function relationLabel(a: Colonist, b: Colonist): string | null {
 
 export function socialThoughts(sim: Simulation, c: Colonist): string[] {
   const keys: string[] = [];
-  const others = sim.living().filter((o) => o.id !== c.id);
+  let friend = false;
+  let rival = false;
+  for (const o of sim.colonists) {
+    if (o.health.dead || o.away || o.id === c.id) {
+      continue;
+    }
+    const opinion = mutualOpinion(c, o);
+    friend ||= o.id !== c.lover && opinion >= FRIEND_OPINION;
+    rival ||= opinion <= RIVAL_OPINION;
+  }
   if (c.lover >= 0 && !sim.colonists[c.lover].health.dead) {
     keys.push('hasLover');
   }
   if (c.spouse >= 0 && !sim.colonists[c.spouse].health.dead) {
     keys.push('married');
   }
-  if (others.some((o) => o.id !== c.lover && mutualOpinion(c, o) >= FRIEND_OPINION)) {
+  if (friend) {
     keys.push('hasFriend');
   }
-  if (others.some((o) => mutualOpinion(c, o) <= RIVAL_OPINION)) {
+  if (rival) {
     keys.push('hasRival');
   }
   return keys;

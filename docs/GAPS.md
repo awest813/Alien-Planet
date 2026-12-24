@@ -21,6 +21,52 @@ the hardest start (see below); marriages rarely end.
 
 ## Closed in this pass
 
+- **Speed of big colonies:** four grown colonies (15 colonists, 192×192, days 45 to 70), each loaded, warmed up and run
+  for 15,000 ticks, in ms per 1,000 ticks against the budget of 60: 67 to 46, 75 to 52, 90 to 55 (idle and hungry) and
+  90 to 53 (a raid of 13). (Timed that way, as a game is played, all four were over; the best of short replays had made
+  two look fine.) Play is the same tick for tick: 24,000 ticks of each, with a raid, end in the same save. What did it:
+  - Colonists, animals and raiders laid out with the same fields in the same order (`layout.ts`): about a quarter.
+  - A tile's column and row looked up, not divided; fewer passes and lists in the animals', fights' and pathfinder's
+    loops: 11 to 18%.
+  - Searches for work look only at the kind of building they want, not every field and wall: up to 5%.
+- **An empty larder:** colonists starving with nothing to eat carried on building, researching or pitching horseshoes.
+  Now they leave that for the nearest ripe crop or berry bush (marked or not), a fishing spot or marked game, whatever
+  their work priorities; fires, the hurt, hearths running low and baking still come first, and unmarked animals are left
+  alone. Only at zero food, not when merely hungry. Hours starving over 36 days: 48 harsh colonies 6,520 to 4,274, 24
+  standard ones 1,573 to 638. Mood is level or a little up. Deaths among the harsh ones went from 7 to 10 (old age 2 and
+  3), and in standard ones stayed at 1. In half of those harsh colonies run again, one death came within a day of a
+  search for food, of marsh fever. Playtests: 100 of 16 days, no crashes or broken invariants, 3 colonies lost (5 before).
+- **Arming, helpings, and feeding the helpless** (100 playtests of 16 days: no crashes or broken invariants, 5 colonies
+  lost, as before):
+  - Spare weapons and armor were taken nearest first, so a colonist went through a knife and a short bow on the way to
+    the longbow. The best is taken at once now, a little less for the walk.
+  - Someone famished took one loaf, which fills not half a stomach, and was soon back for more. They take as many small
+    meals as they've room for.
+  - After a bad raid every doctor went from wound to wound while the downed starved beside a full larder. Once someone
+    else is tending, the starving are fed. 16 set-up colonies with four down and two doctors: first fed after 0.4 hours,
+    not 1.1; hours starving 101 to 64; wounds waited a little longer (440 to 480 wound-hours); nobody died in either.
+  - Working out regions and rooms afresh (whenever a wall goes up or rock is mined) takes about a third less time, with
+    play the same to the tick.
+  - Not moved by any of it: 24 harsh colonies × 36 days went from 4,319 to 4,425 hours starving, survivors 143 of 145
+    to 144 of 146, mood level. Most of that hunger is colonies with no food at all. A grown colony's speed (15
+    colonists, 192×192) is level within the noise, at about 70 ms per 1,000 ticks against the budget of 60.
+- **Crafts, evenings and speed** (an audit of crafting, recreation, simulation speed and drawing; 100 playtests of 16
+  days on mixed lands had no crashes or broken invariants, and drawing takes about 3 ms of script a frame):
+  - Iron tool kits were the same as granite ones for twice the materials: they now come out four points of quality
+    finer (though only a maker's skill makes a masterwork), and a kit is picked for its quality as well as for being
+    near. Jewelry, good only for selling, earned less for the work than stone tools: it's worth 68 silver, not 48.
+  - A bill could stall and say nothing: its materials kept for buildings still to go up, no wood in the kiln or
+    smelter, or no cloth to mend with. Production says so now, and lists its bills by bench.
+  - Chess lost to the horseshoe pin every time, both being games and the pin quicker. What a colonist did last counts
+    for less when they choose again, and a little whim decides between near-ties. 20 colonies × 48 days: chess 206 to
+    310 hours, colonies that never got to chess 13 to 9; mood (57.5 and 57.3), survivors (123 of 126 and 120 of 124)
+    and recreation under 30% (16.9% and 16.2% of hours) level.
+  - Fun cut short by nightfall, rain or bedtime left nothing behind it, however long they'd been at it. It does now.
+  - Raids and everyday moods made lists for every raider and colonist every tick only to look through them once. A
+    72-day colony of 15 on a Large map, raids included, runs a little under a tenth faster, tick for tick the same
+    (medians of seven runs, 69 and 63 ms per 1,000 ticks, on a noisy machine). A raid on a three-day colony is no
+    faster or slower that could be measured (about 50, budget 60).
+
 - **A furnished recreation hall went mostly unused** (six colonies given a full hall, 20 days each):
   - Colonists weighed up only the six nearest things for fun, so a few sculptures by the door hid the rest. They now
     weigh the nearest three of every sort.

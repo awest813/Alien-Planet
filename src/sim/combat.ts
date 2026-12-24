@@ -1,3 +1,4 @@
+import { laidOutEnemy } from './layout';
 import { carryOff } from './taken';
 import { HURRIED } from './pathfinding';
 import { angryAnimals, animalName, hurtAnimal } from './animals';
@@ -287,25 +288,27 @@ export function spawnRaid(sim: Simulation, faction: number, count: number, siege
       const name = sim.drawName(names, def.names, given);
       // Thieves travel light: a knife, no armour, quick on their feet.
       const armorItem = thieves ? undefined : raiderArmor(sim);
-      sim.enemies.push({
-        id: sim.nextEnemyId++,
-        name,
-        faction,
-        tile: spots[n % spots.length],
-        path: [],
-        moveProgress: 0,
-        hp: 1,
-        weapon: thieves ? 'knife' : raiderWeapon(sim, faction),
-        armor: armorItem !== undefined ? itemDef(armorItem).armor!.protection : 0,
-        armorItem,
-        skill,
-        speed: def.speed * (thieves ? 1.2 : armorItem !== undefined ? itemDef(armorItem).armor!.speed : 1),
-        suppression: 0,
-        cooldown: 0,
-        fleeing: false,
-        repathAt: 0,
-        ...(thieves ? { thief: true } : {}),
-      });
+      sim.enemies.push(
+        laidOutEnemy({
+          id: sim.nextEnemyId++,
+          name,
+          faction,
+          tile: spots[n % spots.length],
+          path: [],
+          moveProgress: 0,
+          hp: 1,
+          weapon: thieves ? 'knife' : raiderWeapon(sim, faction),
+          armor: armorItem !== undefined ? itemDef(armorItem).armor!.protection : 0,
+          armorItem,
+          skill,
+          speed: def.speed * (thieves ? 1.2 : armorItem !== undefined ? itemDef(armorItem).armor!.speed : 1),
+          suppression: 0,
+          cooldown: 0,
+          fleeing: false,
+          repathAt: 0,
+          ...(thieves ? { thief: true } : {}),
+        }),
+      );
     }
     sim.raid = {
       faction,
@@ -348,7 +351,7 @@ export function spawnRaid(sim: Simulation, faction: number, count: number, siege
     const party = sim.enemies.slice(-count);
     const onThem =
       !camped &&
-      sim.living().some((c) => !c.health.downed && party.some((e) => w.distance(c.tile, e.tile) <= MUSTER_ALERT + 2));
+      sim.anyoneHere((c) => !c.health.downed && party.some((e) => w.distance(c.tile, e.tile) <= MUSTER_ALERT + 2));
     const walk = onThem
       ? 0
       : walkTicks(w, centre, home, raiderTilesPerTick(def.speed * (thieves ? 1.2 : 1)), ARRIVAL_RANGE);
@@ -402,8 +405,14 @@ function targetFor(sim: Simulation, e: Enemy): Colonist | undefined {
   const ranged = range > 1;
   let best: Colonist | undefined;
   let bestScore = Infinity;
-  for (const c of sim.living()) {
-    if (c.health.downed) {
+  for (const c of sim.colonists) {
+    if (c.health.dead || c.away || c.health.downed) {
+      continue;
+    }
+    const d = w.distance(e.tile, c.tile);
+    // (No better than the one in hand even without cover: no need to look further.)
+    const pain = ranged ? painOf(c) * 4 : 0;
+    if (d - pain >= bestScore) {
       continue;
     }
     // Out of reach on foot (behind embrasures, say): an archer still shoots at anyone in range and in
@@ -411,8 +420,7 @@ function targetFor(sim: Simulation, e: Enemy): Colonist | undefined {
     if (sim.regionOf(c.tile) !== region && !(ranged && canShootAt(w, e.tile, c.tile, range))) {
       continue;
     }
-    const d = w.distance(e.tile, c.tile);
-    const score = ranged ? d + (inCover(w, e.tile, c.tile) ? 3 : 0) - painOf(c) * 4 : d;
+    const score = ranged ? d + (inCover(w, e.tile, c.tile) ? 3 : 0) - pain : d;
     if (score < bestScore) {
       bestScore = score;
       best = c;
@@ -864,7 +872,7 @@ const THIEF_CARRIES = 150;
 // crop in a field or animal of the colony's it can reach, and tramples the crop or attacks the animal.
 function ravage(sim: Simulation, e: Enemy): boolean {
   const w = sim.world;
-  if (sim.living().some((c) => !c.health.downed && w.distance(c.tile, e.tile) <= RAVAGER_ALERT)) {
+  if (sim.anyoneHere((c) => !c.health.downed && w.distance(c.tile, e.tile) <= RAVAGER_ALERT)) {
     return false;
   }
   const region = sim.regionOf(e.tile);
@@ -1066,7 +1074,7 @@ function holdingAtEdge(sim: Simulation, e: Enemy): boolean {
   if (
     sim.tick >= raid.musterUntil ||
     e.hp < 1 ||
-    sim.living().some((c) => !c.health.downed && w.distance(c.tile, e.tile) <= MUSTER_ALERT) ||
+    sim.anyoneHere((c) => !c.health.downed && w.distance(c.tile, e.tile) <= MUSTER_ALERT) ||
     sim.allies.some((a) => a.hp > 0 && w.distance(a.tile, e.tile) <= MUSTER_ALERT)
   ) {
     // Coming on early: they'll be here that much sooner (the top bar and any allies go by it).
@@ -1136,7 +1144,7 @@ export function updateEnemies(sim: Simulation): void {
       // (Nobody standing is a defeat at once, whoever notices: left to the last raider, the others' leaving
       // looked like their nerve breaking, and a colony wiped out was written down as a raid repelled.)
       if (sim.raid && !sim.raid.outcome) {
-        if (!sim.living().some((c) => !c.health.downed)) {
+        if (!sim.anyoneHere((c) => !c.health.downed)) {
           sim.raid.outcome = 'overrun';
         } else if (!sim.enemies.some((o) => o !== e && o.hp > 0 && !o.fleeing)) {
           sim.raid.outcome = 'withdrew';
@@ -1202,9 +1210,9 @@ export function updateEnemies(sim: Simulation): void {
       raid.arrivedTick === undefined &&
       // (A siege party waiting in its camp hasn't arrived yet, however close the camp.)
       !besieging(sim) &&
-      fighting.some((e) => sim.living().some((c) => w.distance(e.tile, c.tile) <= ARRIVAL_RANGE))
+      fighting.some((e) => sim.anyoneHere((c) => w.distance(e.tile, c.tile) <= ARRIVAL_RANGE))
     ) {
-      const near = fighting.find((e) => sim.living().some((c) => w.distance(e.tile, c.tile) <= ARRIVAL_RANGE))!;
+      const near = fighting.find((e) => sim.anyoneHere((c) => w.distance(e.tile, c.tile) <= ARRIVAL_RANGE))!;
       raid.arrivedTick = sim.tick;
       // On a big map raiders can take hours to walk in; say when they actually get close.
       if (sim.tick - raid.startedTick > TICKS_PER_HOUR / 2) {
@@ -1420,11 +1428,13 @@ export function colonistTarget(sim: Simulation, c: Colonist): Enemy | undefined 
   let best: Enemy | undefined;
   let bestScore = Infinity;
   for (const e of sim.enemies) {
-    if (e.hp <= 0 || !canAttack(sim, c, e.tile, range)) {
+    // (Out in the open, the best it could score: no better than the one in hand, and there's no need to trace the
+    // line of sight to it, which is most of the work.)
+    const open = w.distance(c.tile, e.tile) - (1 - e.hp) * 3;
+    if (e.hp <= 0 || open - (e.fleeing ? -2 : 0) >= bestScore || !canAttack(sim, c, e.tile, range)) {
       continue;
     }
-    const score =
-      w.distance(c.tile, e.tile) - (1 - e.hp) * 3 + (inCover(w, c.tile, e.tile) ? 2 : 0) - (e.fleeing ? -2 : 0);
+    const score = open + (inCover(w, c.tile, e.tile) ? 2 : 0) - (e.fleeing ? -2 : 0);
     if (score < bestScore) {
       bestScore = score;
       best = e;
@@ -1437,13 +1447,17 @@ export function colonistTarget(sim: Simulation, c: Colonist): Enemy | undefined 
 // melee. Returns true if the colonist spent this tick fighting (and so shouldn't move or work).
 export function colonistCombat(sim: Simulation, c: Colonist): boolean {
   c.cooldown--;
+  const angry = angryAnimals(sim);
+  if (angry.length === 0 && sim.enemies.length === 0) {
+    return false;
+  }
   const w = sim.world;
   const range = reachOf(c);
   // Animals that have turned on someone are fair game for anyone nearby.
   // Enraged animals: always fight back if it's after you or right next to you; otherwise only
   // step in when free (not drafted for a raid, asleep, in bed, or doctoring).
   const busy = c.sleeping || c.job?.type === 'rest' || c.job?.type === 'tend' || (c.drafted && sim.enemies.length > 0);
-  const beast = angryAnimals(sim).find(
+  const beast = angry.find(
     (a) =>
       a.hp > 0 &&
       a.revengeOn >= 0 &&
@@ -1613,23 +1627,25 @@ function alliesArrive(sim: Simulation, count: number): void {
   const given: string[] = [];
   for (let n = 0; n < count; n++) {
     const name = sim.drawName(names, FACTIONS[friend].names, given);
-    sim.allies.push({
-      id: sim.nextEnemyId++,
-      name,
-      faction: friend,
-      tile: spots[n % spots.length],
-      path: [],
-      moveProgress: 0,
-      hp: 1,
-      weapon: sim.rng.pick(ALLY_WEAPONS),
-      armor: 0,
-      skill: ALLY_SKILL,
-      speed: 1,
-      suppression: 0,
-      cooldown: 0,
-      fleeing: false,
-      repathAt: 0,
-    });
+    sim.allies.push(
+      laidOutEnemy({
+        id: sim.nextEnemyId++,
+        name,
+        faction: friend,
+        tile: spots[n % spots.length],
+        path: [],
+        moveProgress: 0,
+        hp: 1,
+        weapon: sim.rng.pick(ALLY_WEAPONS),
+        armor: 0,
+        skill: ALLY_SKILL,
+        speed: 1,
+        suppression: 0,
+        cooldown: 0,
+        fleeing: false,
+        repathAt: 0,
+      }),
+    );
   }
   sim.stats.alliesCame = (sim.stats.alliesCame ?? 0) + 1;
   sim.addLog(`${FACTIONS[friend].name} have sent ${count} fighters to help drive off the raiders!`, 'good', true);
@@ -1877,7 +1893,7 @@ function digIn(sim: Simulation, siege: SiegeState): void {
   const occupied =
     w.tilesWith('items').has(siege.camp) ||
     sim.enemies.some((e) => e.hp > 0 && e.tile === siege.camp) ||
-    sim.living().some((c) => c.tile === siege.camp);
+    sim.anyoneHere((c) => c.tile === siege.camp);
   if (w.feature[siege.camp] === NONE && !occupied) {
     w.setFeature(siege.camp, featureId('campfire'));
     w.fuel[siege.camp] = 10;

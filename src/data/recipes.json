@@ -431,6 +431,7 @@
   {
     "key": "makeIronTools",
     "name": "Make iron tool kits",
+    "finer": 4,
     "bench": "crafting",
     "product": {
       "item": "toolKit",

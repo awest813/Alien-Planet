@@ -183,6 +183,8 @@ export interface RecipeDef {
   research?: string;
   // Lowest skill a colonist needs to work this bill.
   minSkill: number;
+  // Better materials: this much more quality than the same thing made another way (iron tools, over granite ones).
+  finer: number;
 }
 
 // One ingredient line: a specific item, any item of a category, or any raw food of a kind;
@@ -479,6 +481,7 @@ export const RECIPES: RecipeDef[] = recipesJson.map((r, i) => ({
   defaultTarget: r.defaultTarget,
   research: 'research' in r ? (r.research as string) : undefined,
   minSkill: 'minSkill' in r ? (r.minSkill as number) : 0,
+  finer: 'finer' in r ? (r.finer as number) : 0,
 }));
 
 export const THOUGHTS: Record<string, ThoughtDef> = Object.fromEntries(

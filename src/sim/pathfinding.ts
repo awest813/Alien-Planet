@@ -1,6 +1,8 @@
 import { DIRS, World } from './world';
 
 const SQRT2 = Math.SQRT2;
+const DX = DIRS.map((d) => d[0]);
+const DY = DIRS.map((d) => d[1]);
 
 // A* over the tile grid with 8-way movement (no corner cutting).
 // Buffers are allocated once and reused between searches via a generation counter.
@@ -164,8 +166,10 @@ export class Pathfinder {
     blocked?: (i: number) => boolean,
   ): number[] | null {
     const world = this.world;
-    this.heap = [];
-    this.keys = [];
+    const width = world.width;
+    const height = world.height;
+    this.heap.length = 0;
+    this.keys.length = 0;
     this.g[start] = 0;
     this.f[start] = heuristic(start);
     this.parent[start] = -1;
@@ -184,20 +188,17 @@ export class Pathfinder {
       const cx = world.xOf(current);
       const cy = world.yOf(current);
       for (let d = 0; d < 8; d++) {
-        const nx = cx + DIRS[d][0];
-        const ny = cy + DIRS[d][1];
-        if (!world.inBounds(nx, ny)) {
+        const nx = cx + DX[d];
+        const ny = cy + DY[d];
+        if (nx < 0 || ny < 0 || nx >= width || ny >= height) {
           continue;
         }
-        const n = world.idx(nx, ny);
+        const n = ny * width + nx;
         if (this.closed[n] === gen || !world.isPassable(n) || blocked?.(n)) {
           continue;
         }
         const diagonal = d >= 4;
-        if (
-          diagonal &&
-          (!world.isPassable(world.idx(cx + DIRS[d][0], cy)) || !world.isPassable(world.idx(cx, cy + DIRS[d][1])))
-        ) {
+        if (diagonal && (!world.isPassable(cy * width + nx) || !world.isPassable(ny * width + cx))) {
           continue;
         }
         const cost = world.moveCost(n) * (diagonal ? SQRT2 : 1);

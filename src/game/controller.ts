@@ -1234,8 +1234,11 @@ export interface BillView {
   // Skill a colonist needs to work it, e.g. "Cooking 6".
   minSkill: string | null;
   step: number;
-  // What the colony hasn't enough of for another batch, e.g. "leather (1 of 6)" (null: it has what it needs).
+  // What the colony hasn't enough of for another batch, e.g. "leather (1 of 6)", or has, but promised to buildings
+  // still to go up: "wood (20, kept for building)" (null: it has what it needs).
   short: string | null;
+  // The kilns (or smelters) are built, and there's no wood in any of them.
+  cold: boolean;
   // Nobody to make it: "nobody on Cooking work", or "nobody has Cooking 6" (null: someone can).
   staffing: string | null;
 }
@@ -3134,12 +3137,28 @@ export class GameController {
         (i) => !!itemDef(sim.world.itemType[i]).apparel && sim.world.fresh[i] < MENDABLE,
       ).length);
     const benches = new Set<string>();
+    // (Of those, the ones that burn wood and have none: work waits on a hauler, and nothing said so.)
+    const cold = new Set<string>();
+    const lit = new Set<string>();
     for (const t of sim.buildingTiles()) {
-      const bench = featureDef(sim.world.feature[t]).workbench;
-      if (bench) {
-        benches.add(bench);
+      const def = featureDef(sim.world.feature[t]);
+      if (def.workbench) {
+        benches.add(def.workbench);
+        (def.burns && sim.world.fuel[t] <= 0 ? cold : lit).add(def.workbench);
       }
     }
+    lit.forEach((bench) => cold.delete(bench));
+    // Materials that buildings still to go up are waiting for: crafters leave them be, and the bill said nothing.
+    const home = sim.living()[0]?.tile;
+    const promises = new Map<number, number>();
+    const promised = (item: number): number => {
+      let n = promises.get(item);
+      if (n === undefined) {
+        n = home === undefined ? 0 : sim.blueprintDemand(item, sim.regionOf(home));
+        promises.set(item, n);
+      }
+      return n;
+    };
     const hour = sim.hour;
     const hh = Math.floor(hour);
     const mm = Math.floor((hour - hh) * 60);
@@ -3305,6 +3324,7 @@ export class GameController {
               : null;
         const input = recipe.ingredients.map((ing) => `${ing.count} ${ingredientName(ing)}`).join(' + ');
         const product = itemDef(recipe.product.item);
+        const wanted = recipe.mend ? bill.target > 0 : totals[recipe.product.item - 1].total < bill.target;
         return {
           recipe: bill.recipe,
           name: recipe.name,
@@ -3314,7 +3334,7 @@ export class GameController {
           mend: recipe.mend,
           recipeText: recipe.mend
             ? `${input} → mended`
-            : `${input} → ${recipe.product.count} ${product.name.toLowerCase()}`,
+            : `${input} → ${recipe.product.count} ${product.name.toLowerCase()}${recipe.finer > 0 ? ' (finer work)' : ''}`,
           bench: BENCH_NAMES[recipe.bench],
           hasBench: benches.has(recipe.bench),
           minSkill:
@@ -3326,14 +3346,21 @@ export class GameController {
           // Single items (bows) step by one; stackable goods by five.
           step: product.stackLimit === 1 ? 1 : 5,
           // (A bill that stalls for want of materials used to say nothing at all.)
-          short: recipe.mend
-            ? null
-            : (recipe.ingredients
-                .map((ing) => {
-                  const have = totals.reduce((n, t) => n + (matchesIngredient(t.item, ing) ? t.total : 0), 0);
-                  return have < ing.count ? `${ingredientName(ing)} (${have} of ${ing.count})` : null;
-                })
-                .find((x) => x) ?? null),
+          short:
+            recipe.ingredients
+              // (A mending bill's worn clothes are its stock, shown beside it.)
+              .filter((ing) => !ing.worn)
+              .map((ing) => {
+                const have = totals.reduce((n, t) => n + (matchesIngredient(t.item, ing) ? t.total : 0), 0);
+                if (have < ing.count) {
+                  return `${ingredientName(ing)} (${have} of ${ing.count})`;
+                }
+                return ing.item !== undefined && wanted && have - promised(ing.item) < ing.count
+                  ? `${ingredientName(ing)} (${have}, kept for building)`
+                  : null;
+              })
+              .find((x) => x) ?? null,
+          cold: cold.has(recipe.bench),
           staffing,
         };
       }),
@@ -4052,7 +4079,9 @@ export class GameController {
       alerts.push({
         text:
           days < 0.05
-            ? 'Out of food: forage berries (G), hunt or fish'
+            ? `Out of food: forage berries (G), hunt or fish${
+                sim.living().some((c) => c.needs.food <= 0) ? '. The starving leave their work to look for some' : ''
+              }`
             : `Food is running low (about ${days.toFixed(1)} days left): forage berries (G), hunt or fish`,
         tool: 'forage',
         tone: days < 1 ? 'danger' : 'warn',

@@ -1,3 +1,4 @@
+import { laidOutAnimal } from './layout';
 import { MAP_SIZE, MOVE_SPEED, TICKS_PER_HOUR } from './constants';
 import { ANIMALS, itemDef, itemId } from './defs';
 import { armorTakes, woundEnemy } from './combat';
@@ -33,7 +34,13 @@ const BITE_COOLDOWN = 50;
 let angry: { sim: Simulation | null; tick: number; animals: Animal[] } = { sim: null, tick: -1, animals: [] };
 export function angryAnimals(sim: Simulation): Animal[] {
   if (angry.sim !== sim || angry.tick !== sim.tick) {
-    angry = { sim, tick: sim.tick, animals: sim.animals.filter((a) => a.hp > 0 && a.revengeOn >= 0) };
+    const animals: Animal[] = [];
+    for (const a of sim.animals) {
+      if (a.hp > 0 && a.revengeOn >= 0) {
+        animals.push(a);
+      }
+    }
+    angry = { sim, tick: sim.tick, animals };
   }
   return angry.animals;
 }
@@ -76,7 +83,7 @@ function pickKind(sim: Simulation, allow: (key: string) => boolean = () => true)
 }
 
 function addAnimal(sim: Simulation, tile: number, kind = pickKind(sim)): Animal {
-  const animal: Animal = {
+  const animal = laidOutAnimal({
     id: sim.nextAnimalId++,
     kind,
     tile,
@@ -91,7 +98,7 @@ function addAnimal(sim: Simulation, tile: number, kind = pickKind(sim)): Animal 
     restUntil: 0,
     revengeUntil: 0,
     dozing: false,
-  };
+  });
   if (ANIMALS[kind].preys) {
     animal.fedUntil = sim.tick;
   }
@@ -156,7 +163,7 @@ function standDownAfterPack(sim: Simulation): void {
     sim.addLog('Colonists stand down.', 'info');
   } else {
     // (Dealt with only if someone's left standing: a pack that ran out of colonists to maul has just gone.)
-    const standing = sim.living().some((c) => !c.health.downed);
+    const standing = sim.anyoneHere((c) => !c.health.downed);
     sim.addLog(
       standing
         ? 'The maddened animals are dealt with. Colonists stand down.'
@@ -211,7 +218,7 @@ function stalk(sim: Simulation, a: Animal): boolean {
       return false;
     }
     a.chasing = prey.id;
-    chasedThisTick?.add(prey.id);
+    chasedThisTick.add(prey.id);
   }
   if (chebyshev(sim, a.tile, prey.tile) <= 1) {
     a.path = [];
@@ -335,7 +342,7 @@ export function manhuntersArrive(sim: Simulation, kind: string, count: number): 
     1,
   )[0];
   // Nobody they could reach (everyone down, or the colony cut off): they don't come at all.
-  if (edge === undefined || !sim.living().some((c) => !c.health.downed && sim.regionOf(c.tile) === region)) {
+  if (edge === undefined || !sim.anyoneHere((c) => !c.health.downed && sim.regionOf(c.tile) === region)) {
     return 0;
   }
   // On a small map they gather at the edge before they charge, so there's time to get ready.
@@ -733,7 +740,7 @@ function guard(sim: Simulation, a: Animal): boolean {
 
 // Animals some predator is after this tick (or was, earlier in it): only these need the full look round
 // for a hunter on their heels. Never misses one, so the answer is the same as checking every animal.
-let chasedThisTick: Set<number> | null = null;
+const chasedThisTick = new Set<number>();
 
 // An animal this far (in tiles, either way) from every colonist at home, and about nothing in particular, takes a
 // turn only every FAR_TURN ticks and moves that many ticks' worth when it does: nobody is near enough to see the
@@ -754,7 +761,7 @@ function idleFarOff(sim: Simulation, a: Animal, watchers: Int32Array, count: num
     a.revengeOn >= 0 ||
     a.chasing !== undefined ||
     a.musterUntil !== undefined ||
-    chasedThisTick?.has(a.id)
+    chasedThisTick.has(a.id)
   ) {
     return false;
   }
@@ -769,31 +776,42 @@ function idleFarOff(sim: Simulation, a: Animal, watchers: Int32Array, count: num
   return true;
 }
 
+// Where everyone at home stands, x then y; and, of them, those awake.
 let watchers = new Int32Array(64);
+let awake = new Int32Array(64);
 
 export function updateAnimals(sim: Simulation): void {
   standDownAfterPack(sim);
-  chasedThisTick = new Set();
+  chasedThisTick.clear();
+  // Whether any lies dead (killed since last time, or, further down, by a guard or a predator).
+  let dead = false;
   for (const p of sim.animals) {
     if (p.chasing !== undefined) {
       chasedThisTick.add(p.chasing);
     }
+    dead ||= p.hp <= 0;
   }
   const w = sim.world;
-  const awake = sim.living().filter((c) => !c.sleeping);
-  const home = sim.homeTile() ?? sim.living()[0]?.tile;
-  // Where everyone at home stands, x then y.
+  const home = sim.homeTile();
+  if (watchers.length < sim.colonists.length * 2) {
+    watchers = new Int32Array(sim.colonists.length * 4);
+    awake = new Int32Array(sim.colonists.length * 4);
+  }
   let count = 0;
-  for (const c of sim.living()) {
-    if (!c.away) {
-      if (watchers.length < (count + 1) * 2) {
-        const grown = new Int32Array(watchers.length * 2 + 16);
-        grown.set(watchers);
-        watchers = grown;
-      }
-      watchers[count * 2] = w.xOf(c.tile);
-      watchers[count * 2 + 1] = w.yOf(c.tile);
-      count++;
+  let up = 0;
+  for (const c of sim.colonists) {
+    if (c.health.dead || c.away) {
+      continue;
+    }
+    const x = w.xOf(c.tile);
+    const y = w.yOf(c.tile);
+    watchers[count * 2] = x;
+    watchers[count * 2 + 1] = y;
+    count++;
+    if (!c.sleeping) {
+      awake[up * 2] = x;
+      awake[up * 2 + 1] = y;
+      up++;
     }
   }
   for (const a of sim.animals) {
@@ -804,7 +822,7 @@ export function updateAnimals(sim: Simulation): void {
     // people below; something coming after it wakes it at once.
     const turn = (sim.tick + a.id) % FAR_TURN === 0;
     const wasDozing = !!a.dozing;
-    if (a.dozing && chasedThisTick.has(a.id)) {
+    if (a.dozing && chasedThisTick.size > 0 && chasedThisTick.has(a.id)) {
       a.dozing = false;
     } else if (turn) {
       a.dozing = idleFarOff(sim, a, watchers, count);
@@ -817,15 +835,15 @@ export function updateAnimals(sim: Simulation): void {
       a.restUntil = Math.min(a.restUntil, sim.tick + LONGEST_REST);
     }
     const steps = a.dozing ? FAR_TURN : 1;
-    actAnimal(sim, a, steps, awake, home);
+    actAnimal(sim, a, steps, up, home);
   }
-  if (sim.animals.some((a) => a.hp <= 0)) {
+  if (dead || chasedThisTick.size > 0 || sim.enemies.length > 0) {
     sim.animals = sim.animals.filter((a) => a.hp > 0);
   }
 }
 
-// One animal's turn: `steps` ticks' worth for one dozing far off (see updateAnimals).
-function actAnimal(sim: Simulation, a: Animal, steps: number, awake: Colonist[], home: number | undefined): void {
+// One animal's turn: `steps` ticks' worth for one dozing far off, with `up` colonists awake (see updateAnimals).
+function actAnimal(sim: Simulation, a: Animal, steps: number, up: number, home: number | undefined): void {
   const w = sim.world;
   const def = ANIMALS[a.kind];
   a.cooldown -= steps;
@@ -834,7 +852,7 @@ function actAnimal(sim: Simulation, a: Animal, steps: number, awake: Colonist[],
     if (
       sim.tick < a.musterUntil &&
       a.hp >= maxHp(a) &&
-      !sim.living().some((c) => !c.health.downed && w.distance(c.tile, a.tile) <= MUSTER_ALERT)
+      !sim.anyoneHere((c) => !c.health.downed && w.distance(c.tile, a.tile) <= MUSTER_ALERT)
     ) {
       return;
     }
@@ -928,16 +946,17 @@ function actAnimal(sim: Simulation, a: Animal, steps: number, awake: Colonist[],
     let near: number | undefined;
     const ax = w.xOf(a.tile);
     const ay = w.yOf(a.tile);
-    for (const c of awake) {
+    for (let k = 0; k < up * 2; k += 2) {
       // (Distance is never less than the larger of dx and dy: a quick check before the real one.)
-      const dx = Math.abs(w.xOf(c.tile) - ax);
-      const dy = Math.abs(w.yOf(c.tile) - ay);
-      if (dx < def.fleeRange && dy < def.fleeRange && w.distance(c.tile, a.tile) < def.fleeRange) {
-        near = c.tile;
-        break;
+      if (Math.abs(awake[k] - ax) < def.fleeRange && Math.abs(awake[k + 1] - ay) < def.fleeRange) {
+        const tile = w.idx(awake[k], awake[k + 1]);
+        if (w.distance(tile, a.tile) < def.fleeRange) {
+          near = tile;
+          break;
+        }
       }
     }
-    if (near === undefined && chasedThisTick?.has(a.id)) {
+    if (near === undefined && chasedThisTick.has(a.id)) {
       for (const p of sim.animals) {
         if (p.chasing === a.id && p.hp > 0 && w.distance(p.tile, a.tile) < 6) {
           near = p.tile;
