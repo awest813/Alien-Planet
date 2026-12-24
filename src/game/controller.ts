@@ -4079,7 +4079,9 @@ export class GameController {
       alerts.push({
         text:
           days < 0.05
-            ? 'Out of food: forage berries (G), hunt or fish'
+            ? `Out of food: forage berries (G), hunt or fish${
+                sim.living().some((c) => c.needs.food <= 0) ? '. The starving leave their work to look for some' : ''
+              }`
             : `Food is running low (about ${days.toFixed(1)} days left): forage berries (G), hunt or fish`,
         tool: 'forage',
         tone: days < 1 ? 'danger' : 'warn',

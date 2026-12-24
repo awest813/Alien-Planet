@@ -358,7 +358,9 @@ How the storytelling layer works:
   is impassable until you build a bridge over it. Fishing spots on the shore let hunters catch raw fish while
   the colony is short of food; once there's a roof over everyone and food is down to a day and a half, the
   colony's best hunter (two in a colony of seven or more) goes fishing (or, with no fishing spot, hunting)
-  before any other work. In hard frost the shallows freeze from the shore inwards and can be walked
+  before any other work. Anyone starving with nothing in reach to eat leaves ordinary work and fun, whatever their work
+  priorities, for the nearest ripe crop, berry bush (marked or not), fishing spot or marked animal; fires, the hurt and
+  hearths running low still come first. In hard frost the shallows freeze from the shore inwards and can be walked
   across; frozen water can still be fished through the ice, at half the pace, and the ice melts again when it
   warms up.
 - **Sun lamps:** crops beneath them grow day and night, all year, so a heated greenhouse can farm in winter.
@@ -470,7 +472,7 @@ baths, lawn games and plays, `src/game/music.test.ts` covers the tunes,
 `src/sim/lifespans.test.ts` covers ages, backstories, births, growing up, learning by watching and old age,
 `src/sim/production.test.ts` covers grain and bread, drying racks, clay and iron, kilns and smelters,
 `src/sim/storage.test.ts` covers fires burning wood, stockpile settings, forbidding, shelves, locked doors and
-staying out of the cold, `src/sim/gear-and-care.test.ts` covers arming from spares, helpings and feeding the helpless, `src/sim/prisoners.test.ts` covers wounded raiders, capture, feeding, recruiting, starving and release, and
+staying out of the cold, `src/sim/gear-and-care.test.ts` covers arming from spares, helpings and feeding the helpless, `src/sim/empty-larder.test.ts` covers the starving leaving work to find food, `src/sim/prisoners.test.ts` covers wounded raiders, capture, feeding, recruiting, starving and release, and
 `src/render/tileset-layout.test.ts` checks the art layout.
 
 `scripts/balance.ts` is a headless balance harness. An autoplayer builds a sensible colony on several seeds,

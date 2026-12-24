@@ -16,8 +16,6 @@ with esbuild for speed (see ROADMAP).
   touch, and in Firefox and Chromium, but hasn't been tried on an iPhone itself; nor has the game as a whole on a
   phone's own browser. That needs the device.
 
-- **Colonies that run out of food:** most hours spent starving are in colonies with nothing left to eat, whose
-  colonists carry on with other work, or relax, rather than all turning to finding food.
 - **Speed of big colonies:** about 70 ms per 1,000 ticks with 15 colonists on 192×192, against a budget of 60, spread
   thinly over many functions.
 
@@ -26,6 +24,13 @@ the hardest start (see below); marriages rarely end.
 
 ## Closed in this pass
 
+- **An empty larder:** colonists starving with nothing to eat carried on building, researching or pitching horseshoes.
+  Now they leave that for the nearest ripe crop or berry bush (marked or not), a fishing spot or marked game, whatever
+  their work priorities; fires, the hurt, hearths running low and baking still come first, and unmarked animals are left
+  alone. Only at zero food, not when merely hungry. Hours starving over 36 days: 48 harsh colonies 6,520 to 4,274, 24
+  standard ones 1,573 to 638. Mood is level or a little up. Deaths among the harsh ones went from 7 to 10 (old age 2 and
+  3), and in standard ones stayed at 1. In half of those harsh colonies run again, one death came within a day of a
+  search for food, of marsh fever. Playtests: 100 of 16 days, no crashes or broken invariants, 3 colonies lost (5 before).
 - **Arming, helpings, and feeding the helpless** (100 playtests of 16 days: no crashes or broken invariants, 5 colonies
   lost, as before):
   - Spare weapons and armor were taken nearest first, so a colonist went through a knife and a short bow on the way to

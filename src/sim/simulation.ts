@@ -397,6 +397,13 @@ function keyTile(key: string): number {
   return key.length > 1 ? n : NaN;
 }
 
+// What someone starving, with nothing to eat, leaves to go and find food.
+const STARVING_DROP = new Set<string>([
+  ...['mine', 'chop', 'construct', 'sculpt', 'deconstruct', 'sow', 'haul', 'deliver', 'craft'],
+  ...['research', 'clean', 'tame', 'soothe', 'joy', 'wander'],
+]);
+// They'll walk this much further to pick something than to fish.
+const PICK_WALK = 25;
 // Undrafted colonists keep this far from a siege camp, except to bring in, tend or feed the hurt (and eat).
 const SIEGE_DANGER = 14;
 const SIEGE_EXEMPT = new Set<string>(['shelter', 'rescue', 'tend', 'feed', 'eat', 'wander']);
@@ -3536,6 +3543,10 @@ export class Simulation {
       if (starving && (this.nextFoodSearch.get(c.id) ?? 0) <= this.tick) {
         if (!this.tryEat(c)) {
           this.nextFoodSearch.set(c.id, this.tick + SLOW_TICKS);
+          // Nothing to eat anywhere: whatever they were at can wait, if there's food to be found.
+          if (c.needs.food <= 0 && this.canLeaveWork(c)) {
+            this.lookForFood(c);
+          }
         }
       }
       // Dangerously cold (or hot) and still getting worse: drop the task and find shelter.
@@ -3737,6 +3748,21 @@ export class Simulation {
     if ((h.hypothermia > 0.3 || h.heatstroke > 0.3) && this.tryWarmUp(c)) {
       return;
     }
+    // Starving, and nothing in reach to eat (see above): off to find some, before work, fun or a wander. Not before
+    // fires, the hurt, or a hearth about to go out, nor before baking what only wants baking.
+    if (
+      starving(c) &&
+      !cared &&
+      !needsBedRest(c) &&
+      (((c.priorities.hauling > 0 || c.priorities.construction > 0) && canWork(c, 'hauling') && this.tryFirefight(c)) ||
+        this.tryEssentialWork(c) ||
+        (c.priorities.cooking > 0 &&
+          canWork(c, 'cooking') &&
+          (this.tryBill(c, 'cooking') || this.tryBill(c, 'mill'))) ||
+        this.lookForFood(c))
+    ) {
+      return;
+    }
     if (this.tryEquip(c)) {
       return;
     }
@@ -3794,6 +3820,76 @@ export class Simulation {
     }
     this.assign(c, this.makeJob(type, path.length > 0 ? path[path.length - 1] : c.tile, extra), path);
     return true;
+  }
+
+  // Whether a starving colonist would leave what they're doing to look for food: ordinary work and fun, but not
+  // cooking, nor carrying food in.
+  private canLeaveWork(c: Colonist): boolean {
+    const job = c.job;
+    if (!job || !STARVING_DROP.has(job.type) || (c.carrying && isFood(c.carrying.item))) {
+      return false;
+    }
+    const bench = job.type === 'craft' ? RECIPES[job.line]?.bench : undefined;
+    return bench !== 'cooking' && bench !== 'mill' && !needsBedRest(c) && !needsCare(c);
+  }
+
+  // A starving colonist with nothing to eat goes and finds some, whatever their work priorities say: the nearest ripe
+  // crop or berry bush (marked or not), a free fishing spot, or marked game. (Unmarked animals are left alone: that's
+  // the player's to decide, with the boars that fight back and the neighbours who mind.) Everyone used to carry on
+  // building and pitching horseshoes round an empty larder. Leaves them at what they were doing if there's none.
+  private lookForFood(c: Colonist): boolean {
+    const w = this.world;
+    const region = this.regionOf(c.tile);
+    const free = (i: number) => !this.isReserved(`w${i}`, c) && this.regions.region[i] === region;
+    const safe = (i: number) => free(i) && !this.nearSiegeCamp(i);
+    const crop = canWork(c, 'growing')
+      ? this.nearestIn(
+          'buildings',
+          c.tile,
+          (i) => this.harvestable(i) && isFood(featureDef(w.feature[i]).crop!.item) && safe(i),
+          1,
+        )[0]
+      : undefined;
+    const bush = canWork(c, 'plantCutting')
+      ? this.nearestIn(
+          'features',
+          c.tile,
+          (i) => {
+            const harvest = featureDef(w.feature[i]).harvest;
+            return harvest?.work === 'forage' && isFood(harvest.item) && this.inHuntRange(i) && safe(i);
+          },
+          1,
+        )[0]
+      : undefined;
+    const far = (i: number | undefined) => (i === undefined ? Infinity : w.distance(c.tile, i));
+    const target = far(crop) <= far(bush) ? crop : bush;
+    const start = () => {
+      this.leaveJoy(c);
+      this.endJob(c);
+      this.dropCarried(c);
+    };
+    // (Fishing takes a while to bring anything in: only when picking is a good deal further.)
+    const spot = canWork(c, 'hunting')
+      ? this.fishingSpots.filter((i) => this.canFishAt(i) && safe(i)).sort((a, b) => far(a) - far(b))[0]
+      : undefined;
+    if (target !== undefined && far(target) <= far(spot) + PICK_WALK) {
+      start();
+      if (target === crop) {
+        return this.startWorkJob(c, 'harvestCrop', [target], region);
+      }
+      w.designation[target] = Designation.FORAGE;
+      w.markDirty(target);
+      return this.startWorkJob(c, 'forage', [target], region);
+    }
+    if (spot !== undefined) {
+      start();
+      return this.tryFish(c);
+    }
+    if (canWork(c, 'hunting') && this.preyFor(c)) {
+      start();
+      return this.tryHunt(c);
+    }
+    return false;
   }
 
   private tryEssentialWork(c: Colonist): boolean {
@@ -7837,14 +7933,15 @@ export class Simulation {
 
   // ---- Hunting and gear ----
 
-  private tryHunt(c: Colonist): boolean {
+  // The nearest animal this colonist could go after.
+  private preyFor(c: Colonist): Animal | undefined {
     const w = this.world;
     // Deer and hares don't wait for a spear: hunting takes a bow.
     if (weaponDef(c.weapon).range <= 1) {
-      return false;
+      return undefined;
     }
     const region = this.regionOf(c.tile);
-    const prey = this.animals
+    return this.animals
       .filter(
         (a) =>
           a.hp > 0 &&
@@ -7854,6 +7951,10 @@ export class Simulation {
           !spareForBreeding(this, a),
       )
       .sort((a, b) => w.distance(c.tile, a.tile) - w.distance(c.tile, b.tile))[0];
+  }
+
+  private tryHunt(c: Colonist): boolean {
+    const prey = this.preyFor(c);
     if (!prey) {
       return false;
     }
