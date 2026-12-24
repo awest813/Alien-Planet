@@ -1,6 +1,6 @@
 import Phaser from 'phaser';
 import { TOOLS, Tool, controller } from '../game/controller';
-import { NONE, featureDef, featureId, itemDef, terrainId, weaponDef } from '../sim/defs';
+import { NONE, featureDef, featureId, itemDef, itemId, terrainId, weaponDef } from '../sim/defs';
 import { wheelPixels, wheelZoom } from '../game/device';
 import { snowOnGround, windFrom, windStrength } from '../sim/weather';
 import { fbm, hash2 } from '../sim/rng';
@@ -25,7 +25,8 @@ import { headTexture } from './figure-art';
 import { Fringe, GROUND_KEY, GROUND_PAD, GroundAtlas, terrainRank } from './ground-art';
 import { treeKind } from './plant-art';
 import { DOOR_KEYS, WALL_KEYS } from './structure-art';
-import { TERRAIN_LANDS } from './tileset-layout';
+import { TERRAIN_LANDS, TERRAIN_LOOKS, TERRAIN_VARIANTS } from './tileset-layout';
+import { autoSharpness } from './sharpness';
 import { LightBuffer, LitTile, litTiles } from './lighting';
 import { auroraOn, eclipseOn } from '../sim/storyteller';
 
@@ -66,6 +67,24 @@ const ROCK = featureId('rock');
 const IRON_VEIN = featureId('ironVein');
 // Where each kind of wall and door is in the tileset, by feature.
 const WALL_OF = new Map(WALL_KEYS.map((key, k) => [featureId(key), k]));
+const FENCE = featureId('fence');
+const GATE = featureId('gate');
+const ROAD = featureId('road');
+// Body armor's colour over the shirt, by item.
+const ARMOR_TINTS = new Map(
+  Object.entries({ leatherArmor: 0x9a6a40, scaleArmor: 0xa4a4ae, ironMail: 0x868b96, plateArmor: 0xc4d4e6 }).map(
+    ([key, tint]) => [itemId(key), tint],
+  ),
+);
+// What a tile is to the ones beside it, for how they join up: solid, fence, and road or other flooring.
+const joinsAs = (world: World, i: number): number => {
+  const f = world.feature[i];
+  return (
+    (world.blocksRoom(i) ? 1 : 0) |
+    (f === FENCE || f === GATE ? 2 : 0) |
+    (world.floor[i] === ROAD ? 4 : world.floor[i] !== NONE ? 8 : 0)
+  );
+};
 const DOOR_OF = new Map(DOOR_KEYS.map((key, k) => [featureId(key), k]));
 
 // Light from fires and heaters, and the dimmer glow of a stove (buildings without their own light).
@@ -128,10 +147,13 @@ const stride = (moving: boolean, time: number) =>
 // Mostly plain ground, with details here and there.
 const terrainVariant = (x: number, y: number) => {
   const r = hash2(x, y, 17);
-  return r < 0.5 ? 0 : r < 0.75 ? 1 : r < 0.9 ? 2 : 3;
+  const look = r < 0.5 ? 0 : r < 0.75 ? 1 : r < 0.9 ? 2 : 3;
+  return look + TERRAIN_LOOKS * Math.floor((hash2(x, y, 19) * TERRAIN_VARIANTS) / TERRAIN_LOOKS);
 };
 // Sculptures below this quality are poor work.
 const POOR_ART = 4;
+// How long an arrow is in the air, in ticks.
+const SHOT_FLIGHT = 6;
 const SEASON_INDEX: Record<string, number> = { Spring: 0, Summer: 1, Autumn: 2, Winter: 3 };
 
 // Zooms here are as the player sees them, in the page's pixels: on a sharp screen the canvas has more pixels
@@ -211,7 +233,7 @@ export class ColonyScene extends Phaser.Scene {
   // A ground tile changed this frame: the ground's texture of tile indexes is remade once, after them all.
   private groundChanged = false;
   private ground!: GroundAtlas;
-  // The ground and what's solid as last drawn, a tile each: a change to either is a change to the neighbours' look.
+  // The ground, and how each tile joins its neighbours, as last drawn, a tile each: a change to either is a change to the neighbours' look.
   private drawnTerrain = new Uint8Array(0);
   private drawnSolid = new Uint8Array(0);
   // Broad, soft patches of lighter and darker ground (one pixel a tile, smoothed), so open country isn't one flat
@@ -367,8 +389,9 @@ export class ColonyScene extends Phaser.Scene {
     this.drawFires();
     this.drawWeather();
     this.showRoofs();
-    // (One more picture over the whole screen to blend: left off in Chromebook mode.)
-    this.patches?.setVisible(!controller.chromebook);
+    // (One more picture over the whole screen to blend: left off in Chromebook mode, and once the frames
+    // have been found to run slow.)
+    this.patches?.setVisible(!controller.chromebook && !autoSharpness.slow);
   }
 
   // Roofs stay out of the way: they only show while roofs are being built or taken down.
@@ -733,7 +756,7 @@ export class ColonyScene extends Phaser.Scene {
     }
 
     this.drawnTerrain = Uint8Array.from(world.terrain);
-    this.drawnSolid = Uint8Array.from({ length: world.size }, (_, i) => (world.blocksRoom(i) ? 1 : 0));
+    this.drawnSolid = Uint8Array.from({ length: world.size }, (_, i) => joinsAs(world, i));
     for (let i = 0; i < world.size; i++) {
       this.drawTile(world, i);
       this.drawShadeAt(world, i);
@@ -923,7 +946,7 @@ export class ColonyScene extends Phaser.Scene {
     const y = world.yOf(i);
     const L = this.layers;
     this.drawGround(world, i);
-    this.put(L.floor, x, y, world.floor[i] !== NONE ? Frames.feature(world.floor[i]) : -1);
+    this.put(L.floor, x, y, this.floorFrame(world, i));
     this.put(L.roof, x, y, world.roof[i] !== NONE ? Frames.feature(world.roof[i]) : -1);
     this.put(L.filth, x, y, world.filth[i] !== 0 ? Frames.filth(world.filthKind(i), world.filthAmount(i)) : -1);
     const zone = world.zone[i];
@@ -962,6 +985,23 @@ export class ColonyScene extends Phaser.Scene {
     this.updateItemLabel(world, i);
   }
 
+  private floorFrame(world: World, i: number): number {
+    const f = world.floor[i];
+    if (f !== ROAD) {
+      return f === NONE ? -1 : Frames.feature(f);
+    }
+    // (It runs on into more road, any other floor, and up to a wall or door.)
+    const mask = neighbourMask(
+      world.xOf(i),
+      world.yOf(i),
+      world.width,
+      world.height,
+      (n) => (joinsAs(world, n) & 13) !== 0,
+      true,
+    );
+    return Frames.road(massIndex(mask));
+  }
+
   // What stands on a tile: rock and walls by what they join up with, the rest one picture each.
   private featureFrame(world: World, i: number): number {
     const f = world.feature[i];
@@ -986,6 +1026,21 @@ export class ColonyScene extends Phaser.Scene {
       return mask === 255 && look > 1
         ? Frames.rockInner(f === IRON_VEIN, look - 1)
         : Frames.rock(f === IRON_VEIN, massIndex(mask));
+    }
+    if (f === FENCE || f === GATE) {
+      const mask = neighbourMask(
+        world.xOf(i),
+        world.yOf(i),
+        world.width,
+        world.height,
+        (n) => (joinsAs(world, n) & 3) !== 0,
+      );
+      const sides = sidesOf(mask);
+      return f === FENCE
+        ? Frames.fence(sides)
+        : (sides & 5) !== 0 && (sides & 10) === 0
+          ? Frames.gateSide
+          : Frames.feature(f);
     }
     return featureDef(f).crop ? Frames.crop(f, world.growth[i]) : Frames.feature(f);
   }
@@ -1112,9 +1167,9 @@ export class ColonyScene extends Phaser.Scene {
       }
     };
     world.dirty.forEach((i) => {
-      const solid = world.blocksRoom(i) ? 1 : 0;
-      if (solid !== this.drawnSolid[i]) {
-        this.drawnSolid[i] = solid;
+      const now = joinsAs(world, i);
+      if (now !== this.drawnSolid[i]) {
+        this.drawnSolid[i] = now;
         around(i, joins);
       }
       if (world.terrain[i] !== this.drawnTerrain[i]) {
@@ -1147,12 +1202,42 @@ export class ColonyScene extends Phaser.Scene {
 
   // ---- Colonists ----
 
+  // Armor over the shirt and the weapon in hand, empty until they're told what to show.
+  private createGear(): [Phaser.GameObjects.Image, Phaser.GameObjects.Image] {
+    return [
+      this.add.image(0, 0, 'pawn-armor').setVisible(false),
+      this.add.image(5, 2, TILESET_KEY, Frames.item(1)).setScale(0.65).setVisible(false),
+    ];
+  }
+
+  private showGear(
+    armor: Phaser.GameObjects.Image,
+    weapon: Phaser.GameObjects.Image,
+    armorItem: number | undefined,
+    // The weapon's key, or null with none in hand.
+    held: string | null,
+    left: boolean,
+  ): void {
+    armor.setVisible(armorItem !== undefined);
+    if (armorItem !== undefined) {
+      armor.setTint(ARMOR_TINTS.get(armorItem) ?? 0xb0b0b0);
+    }
+    const item = held === null ? undefined : weaponDef(held).item;
+    weapon.setVisible(item !== undefined);
+    if (item !== undefined) {
+      weapon
+        .setFrame(Frames.item(item))
+        .setX(left ? -5 : 5)
+        .setFlipX(left);
+    }
+  }
+
   private createPawn(c: Colonist): PawnView {
     const color = Phaser.Display.Color.HexStringToColor(c.color).color;
     const legs = this.add.image(0, 0, 'pawn-legs-0');
     const body = this.add.image(0, 0, 'pawn-body').setTint(color);
     const head = this.add.image(0, 0, headTexture(this, c.id, c.age));
-    const figure = this.add.container(0, 0, [legs, body, head]);
+    const figure = this.add.container(0, 0, [legs, body, head, ...this.createGear()]);
     const carry = this.add.image(5, 3, TILESET_KEY, Frames.item(1)).setScale(0.55).setVisible(false);
     const label = this.mapText(0, -11, c.name, {
       fontFamily: 'system-ui, sans-serif',
@@ -1225,6 +1310,15 @@ export class ColonyScene extends Phaser.Scene {
       if (ahead !== 0) {
         head.setFlipX(ahead < 0);
       }
+      // (The weapon only while it's wanted: drafted, or out hunting.)
+      const armed = (c.drafted || c.job?.type === 'hunt') && !c.sleeping && !dead && !downed && !c.carrying;
+      this.showGear(
+        pawn.figure.getAt(3) as Phaser.GameObjects.Image,
+        pawn.figure.getAt(4) as Phaser.GameObjects.Image,
+        c.armor?.item,
+        armed ? c.weapon : null,
+        head.flipX,
+      );
       pawn.root.setAlpha(dead ? 0.55 : 1);
       pawn.figure.setAngle(c.sleeping || dead || downed ? 90 : 0);
       // Children are small, teens nearly grown.
@@ -1397,6 +1491,10 @@ export class ColonyScene extends Phaser.Scene {
       shield.fillStyle(0xe8d27a, 1).fillCircle(-4, 2, 1.2);
       parts.push(shield);
     }
+    const [armor, weapon] = this.createGear();
+    this.showGear(armor, weapon, e.armorItem, e.weapon, false);
+    // (Under the shield, over the shirt.)
+    parts.splice(3, 0, armor, weapon);
     return this.add.container(0, 0, parts).setDepth(Depth.PAWNS);
   }
 
@@ -1490,6 +1588,12 @@ export class ColonyScene extends Phaser.Scene {
       const x = world.xOf(e.tile) + (world.xOf(to) - world.xOf(e.tile)) * t;
       const y = world.yOf(e.tile) + (world.yOf(to) - world.yOf(e.tile)) * t;
       raider.setPosition((x + 0.5) * TILE, (y + 0.5) * TILE).setAlpha(e.fleeing ? 0.6 : 1);
+      const ahead = world.xOf(to) - world.xOf(e.tile);
+      const weapon = raider.getAt(4) as Phaser.GameObjects.Image;
+      if (ahead !== 0 && weapon.flipX !== ahead < 0) {
+        weapon.setFlipX(ahead < 0).setX(ahead < 0 ? -5 : 5);
+        (raider.getAt(2) as Phaser.GameObjects.Image).setFlipX(ahead < 0);
+      }
       (raider.getAt(0) as Phaser.GameObjects.Image).setTexture(stride(e.path.length > 0, this.time.now));
       this.raiderLabels.get(e.id)!.setVisible(controller.settings.showNames && this.labelsReadable && raider.visible);
     }
@@ -1643,7 +1747,25 @@ export class ColonyScene extends Phaser.Scene {
       const tx = (world.xOf(shot.to) + 0.5) * TILE;
       const ty = (world.yOf(shot.to) + 0.5) * TILE;
       if (shot.ranged) {
-        g.lineStyle(1, shot.hit ? 0xffe08a : 0x9aa0a8, 0.8).lineBetween(fx, fy, tx, ty);
+        // An arrow on its way, a faint streak behind it; where it struck or fell, it stands a moment.
+        const age = (sim.tick - shot.tick + controller.tickFraction) / SHOT_FLIGHT;
+        const at = Math.max(0, Math.min(1, age));
+        const far = Math.hypot(tx - fx, ty - fy) || 1;
+        const ux = (tx - fx) / far;
+        const uy = (ty - fy) / far;
+        const ax = fx + (tx - fx) * at;
+        const ay = fy + (ty - fy) * at;
+        const tail = Math.min(far * at, 7);
+        g.lineStyle(1, shot.hit ? 0xffe08a : 0xc8ccd4, 0.22).lineBetween(fx, fy, ax, ay);
+        g.lineStyle(1.4, 0x2a1c12, 0.9).lineBetween(ax - ux * tail, ay - uy * tail, ax, ay);
+        g.fillStyle(shot.hit ? 0xffe08a : 0xdfe4ea, 1).fillTriangle(
+          ax + ux * 2.5,
+          ay + uy * 2.5,
+          ax - ux - uy * 1.6,
+          ay - uy + ux * 1.6,
+          ax - ux + uy * 1.6,
+          ay - uy - ux * 1.6,
+        );
       } else if (shot.hit) {
         // A ring round the one struck (a dot would sit under their figure).
         g.lineStyle(1.5, 0xff5c5c, 0.9).strokeCircle(tx, ty, 6);

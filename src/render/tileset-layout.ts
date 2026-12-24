@@ -11,7 +11,9 @@ export const TILESET_COLUMNS = 16;
 const CROPS = FEATURES.filter((f) => f.crop);
 // The ground is drawn in a tileset of its own (ground-art.ts). Each terrain has four looks (plain, and three with details) in each of the four seasons, for each kind of
 // land (grass is greener in a forest, paler and sparser on the tundra, dry in the desert).
-export const TERRAIN_VARIANTS = 4;
+// (Three versions of each, their details in other places.)
+export const TERRAIN_LOOKS = 4;
+export const TERRAIN_VARIANTS = TERRAIN_LOOKS * 3;
 export const TERRAIN_SEASONS = 4;
 export const TERRAIN_LANDS = ['temperate', 'tundra', 'desert', 'forest'] as const;
 // Designations are numbered from 1; frame 0 of the section is left empty.
@@ -23,7 +25,7 @@ const FILTH_FRAMES = 9;
 // Rock and iron veins: every shape of joining up (see autotile.ts), and two more looks for the solid inside.
 const ROCK_FRAMES = MASS_SHAPES.length + 2;
 // Walls by which of their four sides join something; doors seen from the side.
-const WALL_KINDS = 4;
+const WALL_KINDS = 6;
 const DOOR_KINDS = 2;
 // Trees: kinds by seasons, the foot and the crown over the tile behind.
 const TREE_KIND_COUNT = 5;
@@ -55,6 +57,8 @@ const { starts, rows } = layout({
   rock: ROCK_FRAMES * 2,
   walls: WALL_KINDS * 16,
   doors: DOOR_KINDS,
+  fences: 17,
+  roads: MASS_SHAPES.length,
   trees: TREE_FRAMES,
   treeTops: TREE_FRAMES,
   shade: 8,
@@ -85,6 +89,11 @@ export const Frames = {
   // `wall`: an index into WALL_KEYS; `sides` as sidesOf gives them.
   wall: (wall: number, sides: number) => starts.walls + wall * 16 + sides,
   doorSide: (door: number) => starts.doors + door,
+  // `sides`: where more fence, a gate or a wall joins on.
+  fence: (sides: number) => starts.fences + sides,
+  gateSide: starts.fences + 16,
+  // `shape`: an index into MASS_SHAPES.
+  road: (shape: number) => starts.roads + shape,
   tree: (kind: number, season: number) => starts.trees + kind * TERRAIN_SEASONS + season,
   treeTop: (kind: number, season: number) => starts.treeTops + kind * TERRAIN_SEASONS + season,
   // `sides` as drawShade takes them, from 1 to 7.

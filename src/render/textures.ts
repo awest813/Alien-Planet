@@ -6,7 +6,18 @@ import { createAnimalTextures, createFigureTextures } from './figure-art';
 import { setTilesetImage } from './icons';
 import { Ctx, clump, dot, finish } from './pixels';
 import { TREE_KINDS, drawBush, drawCrop, drawTree } from './plant-art';
-import { DOOR_KEYS, WALL_KEYS, WallKey, drawDoor, drawRock, drawShade, drawWall } from './structure-art';
+import {
+  DOOR_KEYS,
+  WALL_KEYS,
+  WallKey,
+  drawDoor,
+  drawFence,
+  drawGate,
+  drawRoad,
+  drawRock,
+  drawShade,
+  drawWall,
+} from './structure-art';
 import { Frames, TERRAIN_SEASONS, TILE, TILESET_COLUMNS as COLUMNS, TILESET_ROWS as ROWS } from './tileset-layout';
 
 export { Frames, TILE } from './tileset-layout';
@@ -177,6 +188,14 @@ export function createTextures(scene: Phaser.Scene): void {
     }
   });
   DOOR_KEYS.forEach((key, door) => at(Frames.doorSide(door), (c) => drawDoor(c, key, true)));
+  // Fences by which sides have more fence, roads by where they run on.
+  for (let sides = 0; sides < 16; sides++) {
+    at(Frames.fence(sides), (c) => drawFence(c, sides));
+    finishFrame(Frames.fence(sides), 0.45);
+  }
+  at(Frames.gateSide, (c) => drawGate(c, true));
+  finishFrame(Frames.gateSide, 0.45);
+  MASS_SHAPES.forEach((mask, shape) => at(Frames.road(shape), (c) => drawRoad(c, mask)));
   for (let kind = 0; kind < TREE_KINDS; kind++) {
     for (let season = 0; season < TERRAIN_SEASONS; season++) {
       at(Frames.tree(kind, season), (c) => {
@@ -255,6 +274,15 @@ function drawFeature(c: Ctx, key: string): void {
       break;
     case 'berryBush':
       drawBush(c);
+      break;
+    case 'fence':
+      drawFence(c, 10);
+      break;
+    case 'gate':
+      drawGate(c, false);
+      break;
+    case 'road':
+      drawRoad(c, 255);
       break;
     case 'rock':
     case 'ironVein':
@@ -994,27 +1022,6 @@ function drawFeature(c: Ctx, key: string): void {
       c.fillStyle = '#fff4c0';
       c.fillRect(7, 5, 2, 2);
       break;
-    case 'windowWall':
-      // A leaded window in a wooden frame, the sky in its panes.
-      c.fillStyle = '#6b4423';
-      c.fillRect(0, 0, 16, 16);
-      c.fillStyle = '#8d5d31';
-      c.fillRect(0, 0, 16, 1);
-      c.fillRect(0, 0, 1, 16);
-      c.fillStyle = '#8fc3e8';
-      c.fillRect(2, 2, 12, 12);
-      c.fillStyle = '#c8e6fa';
-      c.fillRect(3, 3, 3, 3);
-      c.fillRect(9, 3, 2, 3);
-      c.fillRect(3, 9, 2, 3);
-      c.fillRect(9, 9, 3, 2);
-      c.fillStyle = '#ffffff';
-      c.fillRect(3, 3, 1, 2);
-      c.fillRect(9, 9, 1, 1);
-      c.fillStyle = '#4a5a6a';
-      c.fillRect(7, 2, 2, 12);
-      c.fillRect(2, 7, 12, 2);
-      break;
     case 'mosaicFloor':
       // Small tiles in rings of colour round a blue middle.
       c.fillStyle = '#cbbd9a';
@@ -1524,38 +1531,6 @@ function drawFeature(c: Ctx, key: string): void {
       c.fillRect(10, 9, 1, 2);
       c.fillRect(13, 9, 1, 2);
       break;
-    case 'road':
-      // Packed earth, speckled with grit and pale dust: the same any way it runs (a worn band down the middle
-      // striped a road going north).
-      c.fillStyle = '#937a59';
-      c.fillRect(0, 0, 16, 16);
-      c.fillStyle = '#7b6545';
-      for (const [x, y] of [
-        [1, 1],
-        [6, 2],
-        [12, 1],
-        [3, 13],
-        [9, 14],
-        [14, 9],
-        [10, 6],
-        [5, 9],
-        [1, 6],
-        [13, 4],
-      ]) {
-        c.fillRect(x, y, 1, 1);
-      }
-      c.fillStyle = '#a99171';
-      for (const [x, y] of [
-        [3, 4],
-        [8, 11],
-        [12, 13],
-        [7, 7],
-        [14, 1],
-        [2, 10],
-      ]) {
-        c.fillRect(x, y, 2, 1);
-      }
-      break;
     case 'woodFloor':
       // Staggered planks.
       for (let y = 0; y < 16; y += 4) {
@@ -1601,35 +1576,6 @@ function drawFeature(c: Ctx, key: string): void {
       c.fillStyle = 'rgba(25, 18, 12, 0.25)';
       c.fillRect(0, 15, 16, 1);
       break;
-    case 'fence':
-      // Rails out to each side from a post, so a run of fence joins up whichever way it goes.
-      c.fillStyle = 'rgba(0,0,0,0.2)';
-      c.fillRect(7, 9, 4, 7);
-      c.fillStyle = '#8d6238';
-      c.fillRect(0, 6, 16, 2);
-      c.fillRect(0, 10, 16, 2);
-      c.fillRect(6, 0, 2, 16);
-      c.fillRect(9, 0, 2, 16);
-      c.fillStyle = '#5a3a1f';
-      c.fillRect(6, 5, 5, 8);
-      c.fillStyle = '#7a5230';
-      c.fillRect(7, 6, 3, 6);
-      break;
-    case 'gate':
-      // A plank gate on two posts, braced corner to corner.
-      c.fillStyle = '#5a3a1f';
-      c.fillRect(0, 3, 2, 12);
-      c.fillRect(14, 3, 2, 12);
-      c.fillStyle = '#a77a48';
-      c.fillRect(2, 5, 12, 2);
-      c.fillRect(2, 11, 12, 2);
-      c.fillStyle = '#8d6238';
-      for (let k = 0; k < 6; k++) {
-        c.fillRect(3 + k * 2, 11 - k, 2, 2);
-      }
-      c.fillStyle = '#c9a25a';
-      c.fillRect(12, 8, 1, 2);
-      break;
     case 'trough':
       // A long wooden box with feed heaped in it.
       c.fillStyle = 'rgba(0,0,0,0.22)';
@@ -1673,18 +1619,6 @@ function drawFeature(c: Ctx, key: string): void {
       c.fillRect(12, 1, 1, 4);
       c.fillStyle = '#ff5c5c';
       c.fillRect(12, 5, 1, 1);
-      break;
-    case 'embrasure':
-      // A block wall with a dark slit to shoot through.
-      c.fillStyle = '#8a8990';
-      c.fillRect(0, 0, 16, 16);
-      c.fillStyle = '#a4a3aa';
-      c.fillRect(0, 0, 16, 2);
-      c.fillRect(0, 8, 16, 1);
-      c.fillStyle = '#1c1c22';
-      c.fillRect(6, 3, 4, 10);
-      c.fillStyle = '#3a3a42';
-      c.fillRect(6, 3, 4, 1);
       break;
     case 'spikeTrap':
       c.fillStyle = 'rgba(70, 50, 30, 0.45)';

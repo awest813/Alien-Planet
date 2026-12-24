@@ -86,6 +86,20 @@ export function createFigureTextures(scene: Phaser.Scene): void {
     dot(c, 5, 11, '#6c6660', 6, 1);
     dot(c, 5, 12, '#bebebe', 6, 1);
   });
+  // White, for tinting to the armor's metal or hide: a breastplate, the shirt's
+  // own colour (whose it is) showing either side.
+  canvas(
+    scene,
+    'pawn-armor',
+    (c) => {
+      dot(c, 6, 7, '#e8e8e8', 4, 5);
+      dot(c, 6, 8, '#ffffff', 1, 3);
+      dot(c, 9, 8, '#b4b4b4', 1, 4);
+      dot(c, 6, 10, '#9a9a9a', 4, 1);
+      dot(c, 7, 7, '#707070', 2, 1);
+    },
+    0,
+  );
   // Shadow and feet, apart from the rest so they can stride: standing, then each foot forward.
   for (const [frame, left, right] of [
     [0, 13, 13],

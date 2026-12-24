@@ -23,12 +23,15 @@ the hardest start (see below); marriages rarely end.
 
 - **The map's look** (every land, season and time of day looked at in the browser; drawing only, the sim untouched):
   - Ground met in hard squares of noise. Each kind now creeps over the edge of the next, with foam along the shore,
-    and open country has broad lighter and darker patches (left off in Chromebook mode).
+    and open country has broad lighter and darker patches (left off in
+    Chromebook mode, and once Auto sharpness finds the frames slow).
   - Rock read as brickwork and walls as flat tiles. Both now join up with what's beside them, show a face to the
     south and throw shade; a door in a north-south wall is seen from its side.
   - One boxy tree became five kinds by land, with crowns over the tile behind and art for each season (bare in winter).
   - Crops, bushes, animals and colonists redrawn; colonists have hair and skin of their own, going grey at 65.
     Furniture and items have light, shade and an outline.
+  - Windows and firing slits sit in the wall line, fences and gates join only where the fence goes on, and roads have
+    worn edges. Fighters show the weapon in hand and armor worn (a colonist's when drafted or hunting), and arrows fly.
   - Cost, on an XL forest drawn in software: Chromebook mode level zoomed in and about a sixth more far out; otherwise
     about 50% more a frame, nearly all of it the patches, one full-screen picture.
 

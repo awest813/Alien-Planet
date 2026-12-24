@@ -21,6 +21,9 @@ describe('tileset layout', () => {
         ...[1, 2].map((v) => Frames.rockInner(iron, v)),
       ]),
       ...WALL_KEYS.flatMap((_, wall) => Array.from({ length: 16 }, (__, sides) => Frames.wall(wall, sides))),
+      ...Array.from({ length: 16 }, (_, sides) => Frames.fence(sides)),
+      Frames.gateSide,
+      ...MASS_SHAPES.map((_, shape) => Frames.road(shape)),
       ...DOOR_KEYS.map((_, door) => Frames.doorSide(door)),
       ...Array.from({ length: TREE_KINDS }, (_, kind) => kind).flatMap((kind) =>
         [0, 1, 2, 3].flatMap((season) => [Frames.tree(kind, season), Frames.treeTop(kind, season)]),

@@ -1,5 +1,6 @@
 import { hash2 } from '../sim/rng';
-import { E, N, NE, NW, S, SE, SW, W } from './autotile';
+import { E, N, NE, NW, S, SE, SW, W, fringeShape } from './autotile';
+import { fringeDepth } from './ground-art';
 import { Ctx, dot, tileNoise } from './pixels';
 import { TILE } from './tileset-layout';
 
@@ -97,10 +98,12 @@ function edges(c: Ctx, mask: number, face: number, light: string, dark: string, 
   }
 }
 
-export const WALL_KEYS = ['woodWall', 'stoneWall', 'blockWall', 'brickWall'] as const;
+export const WALL_KEYS = ['woodWall', 'stoneWall', 'blockWall', 'brickWall', 'windowWall', 'embrasure'] as const;
 export type WallKey = (typeof WALL_KEYS)[number];
 
-const WALLS: Record<WallKey, { top: string; grain: string; light: string; dark: string; face: string[] }> = {
+type Built = Exclude<WallKey, 'windowWall' | 'embrasure'>;
+
+const WALLS: Record<Built, { top: string; grain: string; light: string; dark: string; face: string[] }> = {
   woodWall: {
     top: '#8a5f35',
     grain: '#7c5430',
@@ -132,7 +135,9 @@ const WALLS: Record<WallKey, { top: string; grain: string; light: string; dark: 
 };
 
 // `sides`: which of the four neighbours it joins (see sidesOf).
-export function drawWall(c: Ctx, key: WallKey, sides: number): void {
+export function drawWall(c: Ctx, wall: WallKey, sides: number): void {
+  // A window is set in timber, a firing slit in blocks.
+  const key: Built = wall === 'windowWall' ? 'woodWall' : wall === 'embrasure' ? 'blockWall' : wall;
   const w = WALLS[key];
   const mask =
     (sides & 1 ? N : 0) | (sides & 2 ? E : 0) | (sides & 4 ? S : 0) | (sides & 8 ? W : 0) | NE | NW | SE | SW;
@@ -180,6 +185,114 @@ export function drawWall(c: Ctx, key: WallKey, sides: number): void {
     }
   }
   edges(c, mask, face, w.light, w.dark, false);
+  if (wall === 'windowWall') {
+    drawPanes(c, sides);
+  } else if (wall === 'embrasure') {
+    drawSlit(c, sides);
+  }
+}
+
+// Glass in the face where there's one to be seen, and along the top of the wall in any case, so a window shows from
+// indoors too. (The run: north to south, or east to west.)
+const runsNorth = (sides: number) => (sides & 5) !== 0 && (sides & 10) === 0;
+
+function drawPanes(c: Ctx, sides: number): void {
+  const glass = (x: number, y: number, w: number, h: number) => {
+    dot(c, x - 1, y - 1, '#3c2614', w + 2, h + 2);
+    dot(c, x, y, '#86bde2', w, h);
+    dot(c, x, y, '#c9e8fa', Math.max(1, Math.floor(w / 3)), Math.max(1, Math.floor(h / 3)));
+  };
+  if (runsNorth(sides)) {
+    glass(6, 2, 4, 5);
+    glass(6, 9, 4, 5);
+    return;
+  }
+  glass(2, 3, 5, 3);
+  glass(9, 3, 5, 3);
+  if (!(sides & 4)) {
+    glass(2, FACE + 1, 5, 4);
+    glass(9, FACE + 1, 5, 4);
+  }
+}
+
+function drawSlit(c: Ctx, sides: number): void {
+  if (runsNorth(sides)) {
+    dot(c, 0, 6, '#5e5d64', TILE, 4);
+    dot(c, 0, 7, '#17161b', TILE, 2);
+    return;
+  }
+  dot(c, 5, 0, '#5e5d64', 6, TILE);
+  dot(c, 6, 0, '#17161b', 4, TILE);
+  dot(c, 6, FACE - 1, '#3a3940', 4, 1);
+}
+
+// A post, with rails out to each side where the fence goes on (see sidesOf).
+export function drawFence(c: Ctx, sides: number): void {
+  const rail = '#94683d';
+  dot(c, 3, 13, 'rgba(14,18,20,0.25)', 10, 2);
+  if (sides & 1) {
+    dot(c, 6, 0, rail, 1, 7);
+    dot(c, 9, 0, '#7a5230', 1, 7);
+  }
+  if (sides & 8) {
+    dot(c, 0, 6, rail, 7, 2);
+    dot(c, 0, 10, rail, 7, 2);
+  }
+  if (sides & 2) {
+    dot(c, 9, 6, rail, 7, 2);
+    dot(c, 9, 10, rail, 7, 2);
+  }
+  if (sides & 4) {
+    dot(c, 6, 12, rail, 1, 4);
+    dot(c, 9, 12, '#7a5230', 1, 4);
+  }
+  dot(c, 6, 3, '#80562f', 4, 11);
+  dot(c, 6, 3, '#a87a4a', 4, 1);
+  dot(c, 9, 4, '#5f3f22', 1, 10);
+}
+
+export function drawGate(c: Ctx, side: boolean): void {
+  if (side) {
+    // End on, in a fence that runs north to south.
+    dot(c, 6, 0, '#5f3f22', 4, 4);
+    dot(c, 6, 12, '#5f3f22', 4, 4);
+    dot(c, 7, 4, '#b08250', 2, 8);
+    dot(c, 9, 4, '#7a5230', 1, 8);
+    dot(c, 7, 8, '#d9b45e', 1, 1);
+    return;
+  }
+  dot(c, 0, 3, '#5f3f22', 2, 12);
+  dot(c, 14, 3, '#5f3f22', 2, 12);
+  dot(c, 2, 5, '#b08250', 12, 2);
+  dot(c, 2, 11, '#b08250', 12, 2);
+  for (let k = 0; k < 6; k++) {
+    dot(c, 3 + k * 2, 11 - k, '#94683d', 2, 2);
+  }
+  dot(c, 12, 8, '#d9b45e', 1, 2);
+}
+
+// Packed earth with a worn edge wherever the road ends, the ground showing through.
+export function drawRoad(c: Ctx, mask: number): void {
+  const open = fringeShape(~mask & 255);
+  for (let y = 0; y < TILE; y++) {
+    for (let x = 0; x < TILE; x++) {
+      const out = fringeDepth(open, x, y);
+      if (out > 2) {
+        continue;
+      }
+      const v = hash2(x >> 1, y, 401);
+      const edge = out > 0.8;
+      dot(c, x, y, edge ? '#77603f' : v < 0.12 ? '#816a4a' : v > 0.86 ? '#ab9270' : v > 0.5 ? '#99805e' : '#927957');
+    }
+  }
+  for (const [x, y] of [
+    [4, 6],
+    [11, 9],
+    [7, 12],
+  ]) {
+    dot(c, x, y, '#b9aa90', 2, 1);
+    dot(c, x, y + 1, '#6b5538', 2, 1);
+  }
 }
 
 export const DOOR_KEYS = ['door', 'ironDoor'] as const;

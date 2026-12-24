@@ -3,7 +3,7 @@ import { TERRAIN } from '../sim/defs';
 import { hash2 } from '../sim/rng';
 import { E, FRINGE_SHAPES, N, NE, NW, S, SE, SW, W, fringeIndex } from './autotile';
 import { Ctx, dot, hexRgb, tileNoise } from './pixels';
-import { TERRAIN_LANDS, TERRAIN_VARIANTS, TILE } from './tileset-layout';
+import { TERRAIN_LANDS, TERRAIN_LOOKS, TERRAIN_VARIANTS, TILE } from './tileset-layout';
 
 // The ground: soft-toned tiles that run on from one to the next, and the ragged fringe each kind lays over the
 // edge of its neighbours.
@@ -86,19 +86,17 @@ function toneAt(key: string, x: number, y: number, variant: number): number {
 }
 
 // Ground in four looks (0 plain; 1–3 with details), for each season and land.
-export function drawGround(c: Ctx, key: string, variant: number, season: number, land: Land): void {
+export function drawGround(c: Ctx, key: string, look: number, season: number, land: Land): void {
   const tones = tonesOf(key, season, land);
   for (let y = 0; y < TILE; y++) {
     for (let x = 0; x < TILE; x++) {
-      dot(c, x, y, tones[toneAt(key, x, y, variant)]);
+      dot(c, x, y, tones[toneAt(key, x, y, look)]);
     }
   }
-  const seed = 7 + variant * 97;
+  const variant = look % TERRAIN_LOOKS;
+  const seed = 7 + look * 97;
   // Small details, kept in from the edge, placed by the variant so neighbouring tiles differ.
-  const spot = (k: number) => [
-    2 + Math.floor(hash2(variant, k, seed) * 11),
-    3 + Math.floor(hash2(k, variant, seed) * 10),
-  ];
+  const spot = (k: number) => [2 + Math.floor(hash2(look, k, seed) * 11), 3 + Math.floor(hash2(k, look, seed) * 10)];
   const snow = season === 3;
   if (key === 'grass') {
     const [dark, , , light] = tones;
