@@ -2470,8 +2470,8 @@ function drawItem(c: Ctx, key: string): void {
   }
 }
 
-// The marks over an animal: a crosshair for the hunt, a ring for taming (11 pixels across, the middle pixel at the
-// centre), and a collar on a tame one (4 by 2). As images they're drawn in a batch with everything else: as shapes
+// The marks over an animal: a crosshair for the hunt and a ring for taming (11 pixels across, the middle pixel at
+// the centre). As images they're drawn in a batch with everything else: as shapes
 // drawn afresh every frame, a whole map of game marked for the hunt was a tenth of a zoomed-out frame.
 export const MARK_SIZE = 11;
 function createMarkTextures(scene: Phaser.Scene): void {
@@ -2498,13 +2498,6 @@ function createMarkTextures(scene: Phaser.Scene): void {
   t.fillStyle = 'rgba(143, 227, 107, 0.9)';
   ring(t);
   taming.refresh();
-  const collar = scene.textures.createCanvas('mark-collar', 4, 2)!;
-  const c = collar.getContext();
-  c.fillStyle = '#d94b4b';
-  c.fillRect(0, 0, 4, 1);
-  c.fillStyle = '#ffd166';
-  c.fillRect(2, 1, 1, 1);
-  collar.refresh();
 }
 
 function createPawnTextures(scene: Phaser.Scene): void {

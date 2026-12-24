@@ -14,7 +14,8 @@
     "produce": {
       "item": "milk",
       "count": 5
-    }
+    },
+    "description": "Shy and quick, in small herds. Tame ones give milk."
   },
   "hare": {
     "name": "Hare",
@@ -27,7 +28,8 @@
     "wildness": 0.1,
     "breedChance": 0.45,
     "plural": "hares",
-    "group": [2, 4]
+    "group": [2, 4],
+    "description": "Small, fast and soon many. Little meat on one."
   },
   "boar": {
     "name": "Boar",
@@ -159,13 +161,14 @@
     "meat": 2,
     "leather": 1,
     "fleeRange": 2,
-    "weight": 1.2,
+    "weight": 0.8,
     "revengeChance": 0.1,
     "bite": [0.02, 0.05],
     "description": "A stray. A tame one keeps most vermin out of the stores.",
     "wildness": 0.05,
     "breedChance": 0.35,
-    "group": [1, 2]
+    "group": [1, 2],
+    "loner": true
   },
   "dog": {
     "name": "Dog",
@@ -175,14 +178,15 @@
     "meat": 4,
     "leather": 2,
     "fleeRange": 0,
-    "weight": 1.2,
+    "weight": 0.8,
     "revengeChance": 0.3,
     "bite": [0.09, 0.15],
     "description": "A stray, easily won over. Tame ones guard the colony.",
     "wildness": 0,
     "breedChance": 0.3,
     "guard": true,
-    "group": [1, 3]
+    "group": [1, 3],
+    "loner": true
   },
   "bison": {
     "name": "Bison",
@@ -216,7 +220,8 @@
     "description": "In no hurry at all. Lives in the deep forest and lets anyone walk up to it.",
     "wildness": 0.05,
     "breedChance": 0.15,
-    "group": [1, 2]
+    "group": [1, 2],
+    "loner": true
   },
   "tiger": {
     "name": "Tiger",
@@ -234,7 +239,8 @@
     "breedChance": 0.12,
     "guard": true,
     "group": [1, 2],
-    "preys": ["deer", "boar", "goat"]
+    "preys": ["deer", "boar", "goat"],
+    "loner": true
   },
   "bear": {
     "name": "Bear",
@@ -251,7 +257,8 @@
     "wildness": 0.65,
     "breedChance": 0.12,
     "guard": true,
-    "group": [1, 2]
+    "group": [1, 2],
+    "loner": true
   },
   "goat": {
     "name": "Goat",
@@ -261,7 +268,7 @@
     "meat": 8,
     "leather": 3,
     "fleeRange": 3,
-    "weight": 1.6,
+    "weight": 2.4,
     "revengeChance": 0.1,
     "bite": [0.04, 0.08],
     "description": "Sure-footed and easily tamed. Tame ones give a little milk.",
@@ -319,7 +326,7 @@
     "meat": 5,
     "leather": 1,
     "fleeRange": 0,
-    "weight": 1.4,
+    "weight": 1.1,
     "description": "Slow, patient and hard to hurt. Tame ones lay eggs.",
     "wildness": 0.05,
     "breedChance": 0.12,
@@ -327,6 +334,7 @@
     "produce": {
       "item": "egg",
       "count": 1
-    }
+    },
+    "loner": true
   }
 }

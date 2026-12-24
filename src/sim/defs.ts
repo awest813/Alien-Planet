@@ -653,12 +653,17 @@ export interface AnimalDef {
   breedChance: number;
   // What a tame one gives each morning (milk, wool, eggs).
   produce?: { item: number; count: number };
+  // A line about it, shown when it's selected.
+  description?: string;
   // Plural name, for herds in the log.
   plural: string;
   // How many arrive together.
   group: [number, number];
   // Wild predators hunt these kinds.
   preys?: string[];
+  // Lives alone or strays in by ones and twos, so there's rarely a pair of them to leave: no neighbour minds the
+  // last one being hunted.
+  loner?: boolean;
   // Tame ones bite raiders who come close.
   guard?: boolean;
 }

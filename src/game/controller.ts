@@ -15,6 +15,7 @@ import {
   RESEARCH,
   TRAITS,
   featureDef,
+  ANIMALS,
   featureId,
   itemDef,
   quantity,
@@ -509,7 +510,7 @@ export const TOOLS: ToolDef[] = [
     hotkey: 'v',
     tool: { kind: 'hunt' },
     group: 'orders',
-    hint: 'Drag over animals to hunt them for meat and leather (boars, bears and tigers fight back). Hunters go up to about 48 tiles from home; the Village screen can keep a breeding pair of each kind',
+    hint: 'Drag over animals to hunt them for meat and leather (boars, wolves, bears and tigers fight back). Hunters go up to about 48 tiles from home; the Village screen can keep a breeding pair of each kind',
   },
   {
     id: 'tame',
@@ -1168,6 +1169,8 @@ export interface TileView {
   temperature: number;
   room: string | null;
   animal: string | null;
+  // A line about its kind.
+  animalAbout: string | null;
   // Extra lines about the building or items (fuel, power, freshness…).
   details: string[];
   // On a stockpile: its settings (the groups it refuses, as a bit mask over STORAGE_GROUPS, and its
@@ -5260,6 +5263,7 @@ export class GameController {
       orders,
       temperature: Math.round(sim.temperatureAt(i)),
       animal,
+      animalAbout: (beast && ANIMALS[beast.kind].description) ?? null,
       details,
       door: def?.door ? { tile: i, locked: w.locked[i] === 1 } : null,
       beaconSilent: def?.key === 'signalBeacon' ? !!sim.beacon.silent : null,

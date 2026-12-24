@@ -73,6 +73,26 @@ describe('wildlife variety', () => {
     }
   });
 
+  it('draws hunters only to game that the hunters of the land eat', () => {
+    // (Tigers eat boars, but none live in a temperate valley: a sounder there was drawing in wolves and foxes.)
+    const back = (kind: string) => {
+      const { sim, w, x, y } = field(9);
+      sim.story.lastEventTick = Number.MAX_SAFE_INTEGER;
+      for (let day = 0; day < 300; day++) {
+        sim.animals = Array.from({ length: 10 }, (_, k) => w.idx(x + k - 5, y + 5)).map((tile) =>
+          place(sim, kind, tile),
+        );
+        animalsAtDawn(sim);
+        if (sim.animals.some((a) => ANIMALS[a.kind].preys)) {
+          return true;
+        }
+      }
+      return false;
+    };
+    expect(back('boar')).toBe(false);
+    expect(back('goat')).toBe(true);
+  });
+
   it('names a lone hunter as one, and a pack as a pack', () => {
     expect(huntersNews('tiger', 1)).toMatch(/^A tiger has/);
     expect(huntersNews('tiger', 2)).toMatch(/^A pack of 2 tigers has/);

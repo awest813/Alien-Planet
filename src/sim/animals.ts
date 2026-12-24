@@ -537,6 +537,7 @@ function huntedOne(sim: Simulation, a: Animal): void {
   const lastComplaint = sim.story.kinMindedAt;
   if (
     !a.quarry &&
+    !ANIMALS[a.kind].loner &&
     ANIMALS[a.kind].weight > 0 &&
     wildOfKind(sim, a.kind) === 0 &&
     kinName &&
@@ -629,16 +630,18 @@ export const huntersNews = (kind: string, count: number): string =>
     ? `A ${ANIMALS[kind].name.toLowerCase()} has come into the valley to hunt. It leaves people alone unless provoked.`
     : `A pack of ${count} ${ANIMALS[kind].plural} has come into the valley to hunt. They leave people alone unless provoked.`;
 
-// A valley full of game with no hunters in it draws them back, now and then: a pack (wolves, foxes or tigers, by the land)
-// comes in from the edge. (Predators that ate the valley bare moved on, and none came again: in a ten-year game
+// A valley full of game with no hunters in it draws them back, now and then: a pack (wolves, foxes or tigers, by the
+// land) comes in from the edge. (Predators that ate the valley bare moved on, and none came again: in a ten-year game
 // without hunting, the wolves were gone after the first year, and only grazers were left.)
 const HUNTERS_RETURN = 0.03;
 const HUNTERS_DRAWN_BY = 6;
 function huntersReturn(sim: Simulation): void {
   const wild = sim.animals.filter((a) => !a.tame && a.hp > 0 && !a.leaving);
+  // (Game to the hunters of this land: boars draw nothing where no tigers live.)
+  const hunters = Object.values(ANIMALS).filter((p) => p.preys && animalWeight(sim.biome, p.key, p.weight) > 0);
   if (
     wild.some((a) => ANIMALS[a.kind].preys) ||
-    wild.filter((a) => Object.values(ANIMALS).some((p) => p.preys?.includes(a.kind))).length < HUNTERS_DRAWN_BY ||
+    wild.filter((a) => hunters.some((p) => p.preys!.includes(a.kind))).length < HUNTERS_DRAWN_BY ||
     !sim.rng.chance(HUNTERS_RETURN)
   ) {
     return;
@@ -708,7 +711,7 @@ function leave(sim: Simulation, a: Animal): void {
   move(sim, a);
 }
 
-// Tame boars bite raiders who come within reach.
+// Tame dogs, boars and the like bite raiders who come within reach.
 function guard(sim: Simulation, a: Animal): boolean {
   const def = ANIMALS[a.kind];
   if (!def.guard || !def.bite || a.cooldown > 0) {

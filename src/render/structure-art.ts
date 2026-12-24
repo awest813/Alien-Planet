@@ -296,7 +296,7 @@ export function drawRoad(c: Ctx, mask: number): void {
 }
 
 export const DOOR_KEYS = ['door', 'ironDoor'] as const;
-export type DoorKey = (typeof DOOR_KEYS)[number];
+type DoorKey = (typeof DOOR_KEYS)[number];
 
 // A door in a wall running east to west shows its front; in one running north to south, its edge.
 export function drawDoor(c: Ctx, key: DoorKey, side: boolean): void {

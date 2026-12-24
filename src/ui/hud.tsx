@@ -873,6 +873,7 @@ function TileCard({ t, onClose }: { t: TileView; onClose?: () => void }) {
       </div>
       {t.room && <div className="muted">{t.room}</div>}
       {t.animal && <div>{t.animal}</div>}
+      {t.animalAbout && <div className="muted">{t.animalAbout}</div>}
       {t.items && <div>{t.items}</div>}
       {t.details.map((d) => (
         <div key={d}>{forTouch(d)}</div>

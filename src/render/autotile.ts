@@ -30,7 +30,7 @@ const CORNERS: readonly (readonly [number, number, number])[] = [
 ];
 
 // A corner matters to a solid mass only when both sides next to it are joined (otherwise the open side hides it).
-export function massShape(mask: number): number {
+function massShape(mask: number): number {
   let out = mask;
   for (const [corner, a, b] of CORNERS) {
     if (!(mask & a) || !(mask & b)) {

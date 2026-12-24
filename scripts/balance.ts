@@ -1270,7 +1270,7 @@ function play(seed: number): Result {
       }
     }
     if (keepPen && penBuilt && Math.floor(sim.hour) === 8 && sim.tick % TICKS_PER_HOUR === 0) {
-      const grazers = ['grouse', 'deer', 'muskox', 'hare'];
+      const grazers = ['grouse', 'deer', 'muskox', 'goat', 'camel', 'hare'];
       const kept = sim.animals.filter((a) => a.tame || a.taming);
       if (kept.length < 2) {
         const wild = sim.animals.filter((a) => !a.tame && !a.taming && grazers.includes(a.kind));

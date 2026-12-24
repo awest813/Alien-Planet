@@ -145,6 +145,29 @@ export const animalTexture = (kind: string, id: number): string =>
       ? `animal-dog-${id % DOG_COATS.length}`
       : `animal-${kind}`;
 
+// Where a tame one's collar goes: a band at the neck (x, y, width, height), a tag hanging from its front end.
+const COLLARS: Record<string, readonly [number, number, number, number]> = {
+  deer: [9, 6, 2, 1],
+  hare: [8, 8, 2, 1],
+  boar: [9, 6, 1, 4],
+  wolf: [9, 6, 1, 3],
+  fox: [9, 7, 1, 3],
+  muskox: [9, 5, 1, 6],
+  grouse: [9, 6, 2, 1],
+  cat: [9, 8, 2, 1],
+  dog: [9, 8, 2, 1],
+  bison: [8, 4, 1, 7],
+  sloth: [9, 9, 3, 1],
+  tiger: [9, 6, 1, 4],
+  bear: [8, 5, 1, 6],
+  goat: [9, 7, 2, 1],
+  camel: [11, 5, 2, 1],
+  penguin: [6, 6, 5, 1],
+  tortoise: [12, 7, 1, 3],
+};
+// (One for any kind, though those that can't be tamed never show theirs.)
+export const collarTexture = (kind: string): string => `collar-${COLLARS[kind] ? kind : 'deer'}`;
+
 // How much larger than drawn the biggest are shown.
 export const ANIMAL_SCALE: Record<string, number> = {
   greatBeast: 1.8,
@@ -164,6 +187,17 @@ export function createAnimalTextures(scene: Phaser.Scene): void {
       c.fill();
       paint(c);
     });
+  for (const [kind, [x, y, w, h]] of Object.entries(COLLARS)) {
+    canvas(
+      scene,
+      `collar-${kind}`,
+      (c) => {
+        dot(c, x, y, '#d94b4b', w, h);
+        dot(c, x + w - 1, y + h, '#ffd166');
+      },
+      0,
+    );
+  }
   // Four legs, the far pair darker.
   const legs = (c: Ctx, near: string, far: string, back: number, front: number, top: number, h: number) => {
     dot(c, back + 1, top, far, 1, h - 1);
@@ -321,7 +355,6 @@ export function createAnimalTextures(scene: Phaser.Scene): void {
       dot(c, 9, 4, dark, 1, 4);
       dot(c, 13, 6, belly, 2, 2);
       dot(c, 14, 6, '#1c1a1e');
-      dot(c, 11, 8, '#c8403a', 1, 1);
       dot(c, 12, 5, '#1c1a1e');
     }),
   );

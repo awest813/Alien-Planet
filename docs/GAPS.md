@@ -41,8 +41,12 @@ the hardest start (see below); marriages rarely end.
     quarter; goats, bison and camels give milk, penguins and tortoises eggs.
   - Tigers hunt deer, boars and goats; wolves take goats and penguins too, and foxes penguins. How much wildlife a map
     holds is unchanged, so the older kinds are each a little rarer.
-  - Checked against the old mix on the balance harness (20 temperate colonies of 24 days, 6 more there and 6 in the
-    forest): deaths, raids won and neighbours' requests came out about the same.
+  - Strays and loners (cats, dogs, sloths, tigers, bears, tortoises) don't count when the neighbours mind the last of a
+    kind being hunted: one often comes alone. Predators are drawn back only by game the land's own hunters eat.
+  - A tame animal's collar sits at its neck, whatever its size and whichever way it faces, and the tile card says what
+    each kind is good for.
+  - Checked against the old mix on the balance harness (60 temperate colonies of 24 days each way): deaths, starvation,
+    raids and colonists downed in them came out no worse.
 
 - **Speed of big colonies:** four grown colonies (15 colonists, 192×192, days 45 to 70), each loaded, warmed up and run
   for 15,000 ticks, in ms per 1,000 ticks against the budget of 60: 67 to 46, 75 to 52, 90 to 55 (idle and hungry) and

@@ -1,7 +1,7 @@
 import type Phaser from 'phaser';
 import { describe, expect, it } from 'vitest';
 import { ANIMALS } from '../sim/defs';
-import { animalTexture, createAnimalTextures } from './figure-art';
+import { animalTexture, collarTexture, createAnimalTextures } from './figure-art';
 
 // A stand-in for Phaser's textures that notes the pictures made and how much is drawn on each.
 function drawn(): Map<string, number> {
@@ -32,6 +32,14 @@ describe('animal pictures', () => {
       for (let id = 0; id < 12; id++) {
         expect(pictures.get(animalTexture(kind, id)) ?? 0, animalTexture(kind, id)).toBeGreaterThan(5);
       }
+    }
+  });
+
+  it('has a collar for every kind that can be tamed', () => {
+    const pictures = drawn();
+    for (const kind of Object.keys(ANIMALS).filter((k) => ANIMALS[k].weight > 0)) {
+      expect(collarTexture(kind)).toBe(`collar-${kind}`);
+      expect(pictures.get(collarTexture(kind))).toBe(2);
     }
   });
 

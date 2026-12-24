@@ -104,6 +104,15 @@ describe('the Meadow Kin mind the valley', () => {
     expect(goodwillOf(sim, kin())).toBe(after);
   });
 
+  it('do not mind a stray or a loner shot: there was never a pair to leave', () => {
+    const { sim, w, x, y } = field(43);
+    const before = goodwillOf(sim, kin());
+    for (const kind of ['dog', 'bear', 'tiger', 'sloth']) {
+      hurtAnimal(sim, place(sim, kind, w.idx(x + 3, y), { hunted: true }), 100, sim.colonists[0]);
+    }
+    expect(goodwillOf(sim, kin())).toBe(before);
+  });
+
   it('do not mind a herd thinned with a pair left', () => {
     const { sim, w, x, y } = field(44);
     const before = goodwillOf(sim, kin());

@@ -21,7 +21,7 @@ import {
   MARK_SIZE,
 } from './textures';
 import { massIndex, neighbourMask, sidesOf, N, NW, W, NEIGHBOURS } from './autotile';
-import { ANIMAL_SCALE, animalTexture, headTexture } from './figure-art';
+import { ANIMAL_SCALE, animalTexture, collarTexture, headTexture } from './figure-art';
 import { Fringe, GROUND_KEY, GROUND_PAD, GroundAtlas, terrainRank } from './ground-art';
 import { treeKind } from './plant-art';
 import { DOOR_KEYS, WALL_KEYS } from './structure-art';
@@ -233,7 +233,8 @@ export class ColonyScene extends Phaser.Scene {
   // A ground tile changed this frame: the ground's texture of tile indexes is remade once, after them all.
   private groundChanged = false;
   private ground!: GroundAtlas;
-  // The ground, and how each tile joins its neighbours, as last drawn, a tile each: a change to either is a change to the neighbours' look.
+  // The ground, and how each tile joins its neighbours, as last drawn, a tile each: a change to either is a change
+  // to the neighbours' look.
   private drawnTerrain = new Uint8Array(0);
   private drawnSolid = new Uint8Array(0);
   // Broad, soft patches of lighter and darker ground (one pixel a tile, smoothed), so open country isn't one flat
@@ -1531,21 +1532,21 @@ export class ColonyScene extends Phaser.Scene {
       body.setTint(a.revengeOn >= 0 ? 0xff8a8a : 0xffffff);
       (beast.getAt(1) as Phaser.GameObjects.Image).setVisible(a.hunted);
       (beast.getAt(2) as Phaser.GameObjects.Image).setVisible(a.taming);
-      (beast.getAt(3) as Phaser.GameObjects.Image).setVisible(a.tame);
+      (beast.getAt(3) as Phaser.GameObjects.Image).setVisible(a.tame).setFlipX(body.flipX);
     }
   }
 
   private createAnimal(a: Animal): Phaser.GameObjects.Container {
     // The biggest are drawn larger than a tile, the great beast larger than life.
     const body = this.add.image(0, 0, animalTexture(a.kind, a.id)).setScale(ANIMAL_SCALE[a.kind] ?? 1);
-    // A red crosshair over animals marked for hunting, a green ring over those to be tamed, and a collar on tame
-    // ones (centred a little above the animal; see createMarkTextures).
+    // A red crosshair over animals marked for hunting, a green ring over those to be tamed (centred a little
+    // above the animal; see createMarkTextures), and a collar on tame ones.
     // (The middle pixel of the mark is the one just right of and below (0, -9).)
     const middle = (MARK_SIZE - 1) / 2;
     const above = (key: string) => this.add.image(-middle, -9 - middle, key).setOrigin(0);
     const marker = above('mark-hunt');
     const taming = above('mark-taming');
-    const collar = this.add.image(-2, -3, 'mark-collar').setOrigin(0);
+    const collar = this.add.image(0, 0, collarTexture(a.kind)).setScale(body.scale);
     return this.add.container(0, 0, [body, marker, taming, collar]).setDepth(Depth.PAWNS - 1);
   }
 
