@@ -23,22 +23,26 @@ the hardest start (see below); marriages rarely end.
 
 - **The map's look** (every land, season and time of day looked at in the browser; drawing only, the sim untouched):
   - Ground met in hard squares of noise. Each kind now creeps over the edge of the next, with foam along the shore,
-    and open country has broad lighter and darker patches (left off in
-    Chromebook mode, and once Auto sharpness finds the frames slow).
+    and open country has broad lighter and darker patches (left off in Chromebook mode, and once the
+    frames run slow).
   - Rock read as brickwork and walls as flat tiles. Both now join up with what's beside them, show a face to the
     south and throw shade; a door in a north-south wall is seen from its side.
   - One boxy tree became five kinds by land, with crowns over the tile behind and art for each season (bare in winter).
   - Crops, bushes, animals and colonists redrawn; colonists have hair and skin of their own, going grey at 65.
     Furniture and items have light, shade and an outline.
   - Windows and firing slits sit in the wall line, fences and gates join only where the fence goes on, and roads have
-    worn edges. Fighters show the weapon in hand and armor worn (a colonist's when drafted or hunting), and arrows fly.
-  - Cost, on an XL forest drawn in software: Chromebook mode level zoomed in and about a sixth more far out; otherwise
-    about 50% more a frame, nearly all of it the patches, one full-screen picture.
+    worn edges. Fighters show their armor and the weapon in hand (a colonist's when drafted or hunting), and arrows fly.
+  - Cost, on an XL forest drawn in software (no real GPU was to hand): normal mode takes about a third to a half more a
+    frame, over half of it zoomed in being the patches, one full-screen picture. They go by themselves once frames run
+    slow, on any screen (the watch for that had only run on high-density ones), before any sharpness does.
+  - Building the biggest map takes about 280 ms (350 before the new art), and the turn of a season about 30: the
+    pictures of ground meeting ground had been working out the same edges pixel by pixel each time, and every tree had
+    been redrawn whole.
 
 - **More animals:** ten new kinds, each in the lands it suits: stray cats and dogs everywhere, bison, bears and goats,
   sloths and tigers in the forest, camels and tortoises in the desert, penguins on the tundra.
-  - Tame dogs, bears and tigers guard the colony like boars and wolves; a tame cat cuts the chance of vermin to a
-    quarter; goats, bison and camels give milk, penguins and tortoises eggs.
+  - Tame dogs, bears and tigers guard the colony like boars and wolves; a tame cat cuts the chance of vermin to about
+    a quarter; goats, bison and camels give milk, penguins and tortoises eggs.
   - Tigers hunt deer, boars and goats; wolves take goats and penguins too, and foxes penguins. How much wildlife a map
     holds is unchanged, so the older kinds are each a little rarer.
   - Strays and loners (cats, dogs, sloths, tigers, bears, tortoises) don't count when the neighbours mind the last of a

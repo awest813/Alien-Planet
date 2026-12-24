@@ -1,5 +1,14 @@
 import { describe, expect, it } from 'vitest';
-import { FrameWatch, SHARPNESS_AUTO, SHARPNESS_FAST, SHARPNESS_SHARP, canvasRatio } from './sharpness';
+import {
+  FrameWatch,
+  SHARPNESS_AUTO,
+  SHARPNESS_FAST,
+  SHARPNESS_SHARP,
+  autoSharpness,
+  canvasRatio,
+  retrySharp,
+  watchFrame,
+} from './sharpness';
 
 const run = (watch: FrameWatch, ms: number, frameMs: number) => {
   let slow = false;
@@ -40,5 +49,29 @@ describe('map sharpness', () => {
     expect(run(watch, 3000, 40)).toBe(false);
     // Frames after the tab was in the background.
     expect(run(watch, 20000, 1500)).toBe(false);
+  });
+
+  it('gives up the soft patches first, on any screen, and sharpness only if that was not enough', () => {
+    const play = (ms: number, frameMs: number, sharp: boolean) => {
+      let softened = false;
+      for (let t = 0; t < ms; t += frameMs) {
+        softened = watchFrame(frameMs, sharp) || softened;
+      }
+      return softened;
+    };
+    // An ordinary screen: the patches go, and there's no sharpness to lose.
+    retrySharp();
+    expect(play(60000, 40, false)).toBe(false);
+    expect(autoSharpness).toMatchObject({ plain: true, slow: false });
+    // A sharp one, quick again without them: it stays sharp.
+    retrySharp();
+    expect(play(12000, 40, true)).toBe(false);
+    expect(autoSharpness.plain).toBe(true);
+    expect(play(60000, 16.7, true)).toBe(false);
+    // Still slow: sharpness goes too.
+    expect(play(10000, 40, true)).toBe(true);
+    expect(autoSharpness.slow).toBe(true);
+    retrySharp();
+    expect(autoSharpness).toMatchObject({ plain: false, slow: false });
   });
 });

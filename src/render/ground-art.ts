@@ -58,7 +58,8 @@ const SNOWED: Record<string, Tones> = {
 
 // (Ground at the bottom of this list lies under what comes after it, which spreads over its edge.)
 const RANK = ['deepWater', 'shallowWater', 'ice', 'stoneFloor', 'sand', 'soil', 'grass'];
-export const terrainRank = (id: number): number => RANK.indexOf(TERRAIN[id].key);
+const RANKS = TERRAIN.map((t) => RANK.indexOf(t.key));
+export const terrainRank = (id: number): number => RANKS[id];
 const isWaterKey = (key: string) => key === 'deepWater' || key === 'shallowWater';
 
 function tonesOf(key: string, season: number, land: Land): Tones {
@@ -218,6 +219,23 @@ export function fringeDepth(mask: number, x: number, y: number): number {
   return depth;
 }
 
+// Each shape's depths, and each kind's tones by pixel, worked out once: a map wants several hundred pictures of
+// ground meeting ground, and they're all drawn again when the season turns.
+const DEPTHS: Float32Array[] = [];
+const depthsOf = (shape: number): Float32Array =>
+  (DEPTHS[shape] ??= Float32Array.from({ length: TILE * TILE }, (_, p) =>
+    fringeDepth(FRINGE_SHAPES[shape], p % TILE, Math.floor(p / TILE)),
+  ));
+const FRINGE_TONES = new Map<string, Uint8Array>();
+function fringeTones(key: string): Uint8Array {
+  let tones = FRINGE_TONES.get(key);
+  if (!tones) {
+    tones = Uint8Array.from({ length: TILE * TILE }, (_, p) => toneAt(key, p % TILE, Math.floor(p / TILE), 0));
+    FRINGE_TONES.set(key, tones);
+  }
+  return tones;
+}
+
 // Lays one kind of ground's fringe over a tile's pixels.
 function paintFringe(
   data: Uint8ClampedArray,
@@ -225,22 +243,25 @@ function paintFringe(
   season: number,
   land: Land,
   wetBelow: boolean,
-  mask: number,
+  shape: number,
 ) {
   const tones = tonesOf(key, season, land).map(hexRgb);
   const wet = isWaterKey(key);
   const [dr, dg, db] = tones[0];
+  const depths = depthsOf(shape);
+  const toneOf = fringeTones(key);
   for (let y = 0; y < TILE; y++) {
     for (let x = 0; x < TILE; x++) {
+      const at = y * TILE + x;
       const put = (r: number, g: number, b: number, a: number) => {
-        const p = (y * TILE + x) * 4;
+        const p = at * 4;
         data[p] += (r - data[p]) * a;
         data[p + 1] += (g - data[p + 1]) * a;
         data[p + 2] += (b - data[p + 2]) * a;
       };
-      const depth = fringeDepth(mask, x, y);
+      const depth = depths[at];
       if (depth > 1 || (depth > 0 && wet)) {
-        const [r, g, b] = tones[toneAt(key, x, y, 0)];
+        const [r, g, b] = tones[toneOf[at]];
         put(r, g, b, 1);
       } else if (depth > 0) {
         // The edge itself, a shade darker than the ground it belongs to.
@@ -356,7 +377,7 @@ export class GroundAtlas {
     const data = new Uint8ClampedArray(this.plain[this.plainFrame(terrain, 0)].data);
     for (const f of fringes) {
       const wetBelow = isWaterKey(TERRAIN[terrain].key);
-      paintFringe(data, TERRAIN[f.terrain].key, this.season, this.land, wetBelow, FRINGE_SHAPES[fringeIndex(f.mask)]);
+      paintFringe(data, TERRAIN[f.terrain].key, this.season, this.land, wetBelow, fringeIndex(f.mask));
     }
     this.write(PLAIN_FRAMES + k, data);
   }

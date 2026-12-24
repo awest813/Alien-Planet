@@ -6,7 +6,7 @@ import { sound } from './game/audio';
 import { controller } from './game/controller';
 import { CHROMEBOOK_FPS } from './game/device';
 import { ColonyScene } from './render/colony-scene';
-import { SHARPNESS_AUTO, autoSharpness, canvasRatio, retrySharp } from './render/sharpness';
+import { SHARPNESS_AUTO, autoSharpness, canvasRatio, retrySharp, watchFrame } from './render/sharpness';
 import { triggerEvent } from './sim/storyteller';
 import { App } from './ui/App';
 import './ui/styles.css';
@@ -116,18 +116,17 @@ controller.subscribe(() => {
   fit();
 });
 
-// Auto, drawing sharp: watch for slow frames. (Timed by the clock: Phaser's own frame time is smoothed, and said
-// 17 ms for frames a quarter of a second apart.)
+// Watch for slow frames. (Timed by the clock: Phaser's own frame time is smoothed, and said 17 ms for frames a
+// quarter of a second apart. In Chromebook mode what would be given up is off already.)
 let lastStep = performance.now();
 game.events.on(Phaser.Core.Events.STEP, () => {
   const now = performance.now();
   const delta = now - lastStep;
   lastStep = now;
-  if (autoSharpness.slow || ratio <= 1 || controller.settings.mapSharpness !== SHARPNESS_AUTO || document.hidden) {
+  if (document.hidden || controller.chromebook) {
     return;
   }
-  if (autoSharpness.watch.frame(delta)) {
-    autoSharpness.slow = true;
+  if (watchFrame(delta, ratio > 1 && controller.settings.mapSharpness === SHARPNESS_AUTO)) {
     fit();
     controller.hint('The map is drawn less sharply to keep the game running smoothly (Settings: Map sharpness).');
   }

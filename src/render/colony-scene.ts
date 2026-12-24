@@ -392,7 +392,7 @@ export class ColonyScene extends Phaser.Scene {
     this.showRoofs();
     // (One more picture over the whole screen to blend: left off in Chromebook mode, and once the frames
     // have been found to run slow.)
-    this.patches?.setVisible(!controller.chromebook && !autoSharpness.slow);
+    this.patches?.setVisible(!controller.chromebook && !autoSharpness.plain);
   }
 
   // Roofs stay out of the way: they only show while roofs are being built or taken down.
@@ -777,13 +777,23 @@ export class ColonyScene extends Phaser.Scene {
   }
 
   private put(layer: Phaser.Tilemaps.TilemapLayer, x: number, y: number, frame: number): Phaser.Tilemaps.Tile | null {
+    // (A tile that's empty already, or shows this already, is left alone: most of what a redraw asks for.)
     const filled = this.filled.get(layer);
+    const at = y * layer.layer.width + x;
     if (frame < 0) {
-      filled?.delete(y * layer.layer.width + x);
+      if (filled && !filled.delete(at)) {
+        return null;
+      }
       layer.removeTileAt(x, y, false, false);
       return null;
     }
-    filled?.add(y * layer.layer.width + x);
+    if (filled?.has(at)) {
+      const tile = layer.layer.data[y][x];
+      if (tile?.index === frame) {
+        return tile;
+      }
+    }
+    filled?.add(at);
     return layer.putTileAt(frame, x, y, false);
   }
 
@@ -932,7 +942,7 @@ export class ColonyScene extends Phaser.Scene {
     this.ground.setLook(season, TERRAIN_LANDS[this.land()]);
     for (const i of world.tilesWith('features')) {
       if (world.feature[i] === TREE) {
-        this.drawTile(world, i);
+        this.drawTree(world, i);
         continue;
       }
       const tile = this.layers.feature.getTileAt(world.xOf(i), world.yOf(i));
@@ -940,6 +950,17 @@ export class ColonyScene extends Phaser.Scene {
         tile.tint = this.featureTint(world, i);
       }
     }
+  }
+
+  // A tree by its kind and the season, and its crown on the tile behind.
+  private drawTree(world: World, i: number): Phaser.Tilemaps.Tile | null {
+    const x = world.xOf(i);
+    const y = world.yOf(i);
+    const kind = treeKind(x, y, TERRAIN_LANDS[this.land()]);
+    if (y > 0) {
+      this.put(this.layers.crowns, x, y - 1, Frames.treeTop(kind, this.plantSeason));
+    }
+    return this.put(this.layers.feature, x, y, Frames.tree(kind, this.plantSeason));
   }
 
   private drawTile(world: World, i: number): void {
@@ -955,10 +976,9 @@ export class ColonyScene extends Phaser.Scene {
     const f = world.feature[i];
     const featureFrame = this.featureFrame(world, i);
     const tree = f === TREE;
-    const kind = tree ? treeKind(x, y, TERRAIN_LANDS[this.land()]) : 0;
-    const featureTile = this.put(L.feature, x, y, tree ? Frames.tree(kind, this.plantSeason) : featureFrame);
-    if (y > 0) {
-      this.put(L.crowns, x, y - 1, tree ? Frames.treeTop(kind, this.plantSeason) : -1);
+    const featureTile = tree ? this.drawTree(world, i) : this.put(L.feature, x, y, featureFrame);
+    if (!tree && y > 0) {
+      this.put(L.crowns, x, y - 1, -1);
     }
     const far = L.featureFar.getTileAt(x, y, true);
     if ((far?.index ?? -1) !== featureFrame) {
@@ -1060,7 +1080,7 @@ export class ColonyScene extends Phaser.Scene {
         continue;
       }
       const t = world.terrain[world.idx(x + dx, y + dy)];
-      if (terrainRank(t) > rank) {
+      if (t !== own && terrainRank(t) > rank) {
         low = low < 0 || terrainRank(t) < terrainRank(low) ? t : low;
         high = high < 0 || terrainRank(t) > terrainRank(high) ? t : high;
       }
