@@ -1,3 +1,4 @@
+import { namePet } from './pets';
 import { laidOutAnimal, laidOutColonist, laidOutEnemy } from './layout';
 import type { Obsession } from './minds';
 import type { Biome } from './biomes';
@@ -552,6 +553,8 @@ export function deserialize(data: SaveData): Simulation {
   sim.history = (data.history ?? []).map((d) => [...d] as [number, number, number, number, number]);
   sim.nextInfantId = data.nextInfantId ?? 0;
   sim.animals = structuredClone(data.animals).map(laidOutAnimal);
+  // (Pets from before they had names.)
+  sim.animals.forEach((a) => namePet(sim, a));
   sim.caravan = structuredClone(data.caravan);
   sim.goodwill = { ...data.goodwill };
   sim.nextVisitorId = data.nextVisitorId;

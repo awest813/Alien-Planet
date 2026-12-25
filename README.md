@@ -265,7 +265,8 @@ How the storytelling layer works:
   Tame animals stay near the colony, fed pairs often have young, and each morning tame deer, goats,
   bison and camels give milk, muskoxen shed wool (spun into cloth at the crafting bench) and grouse, penguins and
   tortoises lay eggs (cooked like meat). Tame dogs, boars, wolves, bears and tigers bite raiders who come close,
-  and a tame cat keeps most vermin out of the stores. Stray cats and dogs are the easiest to win over. Mark a
+  and a tame cat keeps most vermin out of the stores. Stray cats and dogs are the easiest to win
+  over; tame, they're given names, cheer up whoever is near, and are mourned when they die. Mark a
   tame animal for hunting to slaughter it for meat and leather.
 - **Clothing and exposure:** colonists start in tunics. Research Tailoring to make tunics from cloth and warm
   parkas from leather at the crafting bench; clothes get a quality tier (Poor to Masterwork) from the

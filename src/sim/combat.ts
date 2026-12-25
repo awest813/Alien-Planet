@@ -1,7 +1,8 @@
 import { laidOutEnemy } from './layout';
 import { carryOff } from './taken';
 import { HURRIED } from './pathfinding';
-import { angryAnimals, animalName, hurtAnimal } from './animals';
+import { isPet, petLost } from './pets';
+import { angryAnimals, animalCalled, animalName, hurtAnimal } from './animals';
 import { scarAim } from './body';
 import { beaconTile, transmitting } from './beacon';
 import { qualityFactor } from './apparel';
@@ -942,7 +943,11 @@ function hurtLivestock(sim: Simulation, a: Animal, e: Enemy): void {
     if (def.leather > 0) {
       sim.world.dropItemNear(a.tile, itemId('leather'), def.leather);
     }
-    sim.addLog(`Raiders killed the colony's ${animalName(a).toLowerCase()}.`, 'danger');
+    sim.addLog(
+      `Raiders killed ${isPet(a) ? animalCalled(a) : `the colony's ${animalName(a).toLowerCase()}`}.`,
+      'danger',
+    );
+    petLost(sim, a);
     sim.stats.ravaged = (sim.stats.ravaged ?? 0) + 1;
   }
   if (sim.raid && !sim.raid.ravaging) {

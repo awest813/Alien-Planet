@@ -33,7 +33,8 @@ import { availableProjects, isAvailable, researchCost } from '../sim/research';
 import type { Biome, MapKind } from '../sim/biomes';
 import { DAYS_PER_SEASON, daysUntilWinter, seasonDay, seasonOf, yearOf } from '../sim/seasons';
 import { ChronicleKind } from '../sim/chronicle';
-import { animalName } from '../sim/animals';
+import { animalCalled, animalName } from '../sim/animals';
+import { isPet } from '../sim/pets';
 import { armorOf, besieging } from '../sim/combat';
 import {
   POISONING_HOURS,
@@ -3660,7 +3661,7 @@ export class GameController {
       const victim = a.revengeOn >= 0 && !a.manhunter ? sim.colonists[a.revengeOn] : undefined;
       if (victim && !victim.health.dead) {
         alerts.push({
-          text: `A ${animalName(a).toLowerCase()} is attacking ${victim.name}`,
+          text: `${animalCalled(a).replace(/^a /, 'A ')} is attacking ${victim.name}`,
           tone: 'danger',
           colonist: victim.id,
         });
@@ -5252,7 +5253,7 @@ export class GameController {
     const room = sim.roomAt(i);
     const beast = sim.animals.find((a) => a.tile === i);
     const animal = beast
-      ? `${beast.tame ? 'Tame ' + animalName(beast).toLowerCase() : animalName(beast)}${beast.taming ? ' · to be tamed' : ''}${beast.hunted ? (sim.huntable(beast) ? ' · marked for hunting' : ' · marked, but out of hunting range') : ''}${beast.revengeOn >= 0 ? ' · enraged' : ''}${beast.leaving && !sim.huntable(beast) && !beast.taming ? ' · moving on' : ''}`
+      ? `${isPet(beast) ? `${beast.name}, a tame ${ANIMALS[beast.kind].name.toLowerCase()}` : beast.tame ? 'Tame ' + animalName(beast).toLowerCase() : animalName(beast)}${beast.taming ? ' · to be tamed' : ''}${beast.hunted ? (sim.huntable(beast) ? ' · marked for hunting' : ' · marked, but out of hunting range') : ''}${beast.revengeOn >= 0 ? ' · enraged' : ''}${beast.leaving && !sim.huntable(beast) && !beast.taming ? ' · moving on' : ''}`
       : null;
     return {
       x: w.xOf(i),

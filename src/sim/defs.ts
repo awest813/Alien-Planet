@@ -666,6 +666,8 @@ export interface AnimalDef {
   loner?: boolean;
   // Tame ones bite raiders who come close.
   guard?: boolean;
+  // Tame ones are given names, are good company, and are mourned (see pets.ts).
+  pet?: boolean;
 }
 
 type RawAnimal = Omit<AnimalDef, 'key' | 'produce'> & { produce?: { item: string; count: number } };
@@ -681,6 +683,11 @@ export const ANIMALS: Record<string, AnimalDef> = Object.fromEntries(
   ]),
 );
 
+export const PET_NAMES: string[] = [
+  ...['Biscuit', 'Pepper', 'Bramble', 'Socks', 'Rusty', 'Juniper', 'Button', 'Comet', 'Hazel', 'Pickle', 'Smudge'],
+  ...['Maple', 'Domino', 'Ginger', 'Scout', 'Truffle', 'Clover', 'Ziggy', 'Mocha', 'Nettle', 'Patch', 'Waffles'],
+  ...['Cricket', 'Tinker', 'Mabel', 'Orbit', 'Dumpling', 'Sorrel', 'Bandit', 'Thistle', 'Pudding', 'Cosmo'],
+];
 export const COLONIST_NAMES: string[] = colonistsJson.names;
 export const COLONIST_COLORS: string[] = colonistsJson.colors;
 

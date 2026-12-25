@@ -8,6 +8,7 @@ import type { Simulation } from './simulation';
 import { Animal, Colonist } from './types';
 import { Filth } from './world';
 import { MUSTER_ALERT, animalTilesPerTick, musterTicks, walkTicks } from './arrivals';
+import { isPet, namePet, petLost } from './pets';
 import { beastLeaves, beastSlain } from './beast';
 import { animalWeight } from './biomes';
 import { changeGoodwill, friendly, onGoodTerms } from './diplomacy';
@@ -82,7 +83,7 @@ function pickKind(sim: Simulation, allow: (key: string) => boolean = () => true)
   return kinds[0].key;
 }
 
-function addAnimal(sim: Simulation, tile: number, kind = pickKind(sim)): Animal {
+export function addAnimal(sim: Simulation, tile: number, kind = pickKind(sim)): Animal {
   const animal = laidOutAnimal({
     id: sim.nextAnimalId++,
     kind,
@@ -454,6 +455,7 @@ export function animalsAtDawn(sim: Simulation): void {
         }
         const young = addAnimal(sim, herd[pair * 2].tile, kind);
         young.tame = true;
+        namePet(sim, young);
         born.push(ANIMALS[kind].name.toLowerCase());
       }
     }
@@ -726,7 +728,7 @@ function guard(sim: Simulation, a: Animal): boolean {
   if (hit) {
     // Teeth don't get through armor any better than a club.
     const bite = (def.bite[0] + sim.rng.next() * (def.bite[1] - def.bite[0])) * (1 - raider.armor);
-    woundEnemy(sim, raider, bite, `A tame ${def.name.toLowerCase()}`);
+    woundEnemy(sim, raider, bite, isPet(a) ? animalCalled(a) : `A tame ${def.name.toLowerCase()}`);
   }
   // The raider fights back.
   if (raider.hp > 0 && sim.rng.next() < 0.6) {
@@ -735,7 +737,8 @@ function guard(sim: Simulation, a: Animal): boolean {
     if (a.hp <= 0) {
       sim.world.dropItemNear(a.tile, itemId('rawMeat'), Math.floor(def.meat / 2));
       sim.world.dropItemNear(a.tile, itemId('leather'), def.leather);
-      sim.addLog(`${raider.name} killed a tame ${def.name.toLowerCase()}.`, 'warn');
+      sim.addLog(`${raider.name} killed ${isPet(a) ? animalCalled(a) : `a tame ${def.name.toLowerCase()}`}.`, 'warn');
+      petLost(sim, a);
     }
   }
   a.cooldown = BITE_COOLDOWN;
@@ -1017,7 +1020,8 @@ export function hurtAnimal(sim: Simulation, a: Animal, amount: number, attacker:
       beastSlain(sim, a, attacker);
       return;
     }
-    sim.addLog(`${attacker.name} brought down a ${animalName(a).toLowerCase()}.`, 'good');
+    sim.addLog(`${attacker.name} brought down ${animalCalled(a)}.`, isPet(a) ? 'warn' : 'good');
+    petLost(sim, a);
     return;
   }
   if (a.revengeOn < 0 && def.revengeChance && sim.rng.next() < def.revengeChance) {
@@ -1045,6 +1049,9 @@ function homeward(sim: Simulation, a: Animal, home: number): number | undefined 
   }
   return undefined;
 }
+
+// In a sentence: a pet by its name, and any other as one of its kind.
+export const animalCalled = (a: Animal): string => (isPet(a) && a.name ? a.name : `a ${animalName(a).toLowerCase()}`);
 
 export function animalName(a: Animal): string {
   return a.name ? a.name[0].toUpperCase() + a.name.slice(1) : a.quarry ? 'Great boar' : ANIMALS[a.kind].name;

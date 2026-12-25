@@ -1,3 +1,4 @@
+import { namePet, petCompany } from './pets';
 import { laidOutColonist } from './layout';
 import {
   CROP_MIN_TEMP,
@@ -49,7 +50,7 @@ import {
 import {
   angered,
   angryAnimals,
-  animalName,
+  animalCalled,
   animalsAtDawn,
   keepBreedingPairs,
   populateWildlife,
@@ -1445,6 +1446,7 @@ export class Simulation {
       updateBeacon(this);
       updateCaptives(this);
       updateLifespans(this);
+      petCompany(this);
       updateSchool(this);
       updatePlay(this);
       updateChildhood(this);
@@ -2237,7 +2239,7 @@ export class Simulation {
         return 'Resting in bed';
       case 'hunt': {
         const prey = this.animals.find((a) => a.id === job.patient);
-        return prey ? `Hunting a ${animalName(prey).toLowerCase()}` : 'Hunting';
+        return prey ? `Hunting ${animalCalled(prey)}` : 'Hunting';
       }
       case 'equip':
         return itemDef(job.item).weapon
@@ -2268,7 +2270,7 @@ export class Simulation {
         return 'Putting out a fire';
       case 'tame': {
         const animal = this.animals.find((a) => a.id === job.patient);
-        return animal ? `Taming a ${animalName(animal).toLowerCase()}` : 'Taming';
+        return animal ? `Taming ${animalCalled(animal)}` : 'Taming';
       }
       case 'feed':
         return `Feeding ${this.colonists[job.patient]?.name ?? 'a patient'}`;
@@ -8237,9 +8239,13 @@ export class Simulation {
       animal.hunted = false;
       animal.revengeOn = -1;
       animal.manhunter = false;
+      namePet(this, animal);
       this.stats.tamed++;
       this.addThought(c, 'tamedAnimal');
-      this.addLog(`${c.name} tamed a ${def.name.toLowerCase()}.`, 'good');
+      this.addLog(
+        `${c.name} tamed a ${def.name.toLowerCase()}${animal.name ? `, and named it ${animal.name}` : ''}.`,
+        'good',
+      );
     } else if (def.revengeChance && this.rng.chance(def.revengeChance * 0.3)) {
       angered(animal, c.id);
       animal.lashOut = true;

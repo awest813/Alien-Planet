@@ -45,6 +45,8 @@ the hardest start (see below); marriages rarely end.
   sloths and tigers in the forest, camels and tortoises in the desert, penguins on the tundra.
   - Tame dogs, bears and tigers guard the colony like boars and wolves; a tame cat cuts the chance of vermin to about
     a quarter; goats, bison and camels give milk, penguins and tortoises eggs.
+  - Tame cats and dogs are pets: each has a name, cheers up whoever is awake within four tiles, and is mourned for two
+    days when it dies, slaughtered or not.
   - Tigers hunt deer, boars and goats; wolves take goats and penguins too, and foxes penguins. How much wildlife a map
     holds is unchanged, so the older kinds are each a little rarer.
   - Strays and loners (cats, dogs, sloths, tigers, bears, tortoises) don't count when the neighbours mind the last of a

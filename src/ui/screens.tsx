@@ -960,8 +960,8 @@ export function HelpScreen({ onClose }: { onClose: () => void }) {
           <li>
             <b>Tame</b> animals for their produce: deer, goats, bison and camels give milk, muskoxen wool (spin it into
             cloth), grouse, penguins and tortoises eggs. Dogs, boars, wolves, bears and tigers guard the colony, and a
-            cat keeps most vermin out of the stores. Wolves, foxes and tigers hunt other animals but leave people alone
-            unless hunted themselves.
+            cat keeps most vermin out of the stores. Tame cats and dogs also cheer up whoever is near, and are missed
+            when they die. Wolves, foxes and tigers hunt other animals but leave people alone unless hunted themselves.
           </li>
           <li>
             Weather matters: rain chills, droughts stunt crops, storms start fires. Traders visit now and then: open{' '}
