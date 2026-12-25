@@ -8,6 +8,7 @@ import type { Simulation } from './simulation';
 import { Animal, Colonist } from './types';
 import { Filth } from './world';
 import { MUSTER_ALERT, animalTilesPerTick, musterTicks, walkTicks } from './arrivals';
+import { isPet, namePet, petLost } from './pets';
 import { beastLeaves, beastSlain } from './beast';
 import { animalWeight } from './biomes';
 import { changeGoodwill, friendly, onGoodTerms } from './diplomacy';
@@ -82,7 +83,7 @@ function pickKind(sim: Simulation, allow: (key: string) => boolean = () => true)
   return kinds[0].key;
 }
 
-function addAnimal(sim: Simulation, tile: number, kind = pickKind(sim)): Animal {
+export function addAnimal(sim: Simulation, tile: number, kind = pickKind(sim)): Animal {
   const animal = laidOutAnimal({
     id: sim.nextAnimalId++,
     kind,
@@ -454,6 +455,7 @@ export function animalsAtDawn(sim: Simulation): void {
         }
         const young = addAnimal(sim, herd[pair * 2].tile, kind);
         young.tame = true;
+        namePet(sim, young);
         born.push(ANIMALS[kind].name.toLowerCase());
       }
     }
@@ -537,6 +539,7 @@ function huntedOne(sim: Simulation, a: Animal): void {
   const lastComplaint = sim.story.kinMindedAt;
   if (
     !a.quarry &&
+    !ANIMALS[a.kind].loner &&
     ANIMALS[a.kind].weight > 0 &&
     wildOfKind(sim, a.kind) === 0 &&
     kinName &&
@@ -623,16 +626,24 @@ function migrate(sim: Simulation): void {
   }
 }
 
-// A valley full of game with no hunters in it draws them back, now and then: a pack (wolves or foxes, by the land)
-// comes in from the edge. (Predators that ate the valley bare moved on, and none came again: in a ten-year game
+// Word of predators come to hunt: a pack, or one on its own.
+export const huntersNews = (kind: string, count: number): string =>
+  count === 1
+    ? `A ${ANIMALS[kind].name.toLowerCase()} has come into the valley to hunt. It leaves people alone unless provoked.`
+    : `A pack of ${count} ${ANIMALS[kind].plural} has come into the valley to hunt. They leave people alone unless provoked.`;
+
+// A valley full of game with no hunters in it draws them back, now and then: a pack (wolves, foxes or tigers, by the
+// land) comes in from the edge. (Predators that ate the valley bare moved on, and none came again: in a ten-year game
 // without hunting, the wolves were gone after the first year, and only grazers were left.)
 const HUNTERS_RETURN = 0.03;
 const HUNTERS_DRAWN_BY = 6;
 function huntersReturn(sim: Simulation): void {
   const wild = sim.animals.filter((a) => !a.tame && a.hp > 0 && !a.leaving);
+  // (Game to the hunters of this land: boars draw nothing where no tigers live.)
+  const hunters = Object.values(ANIMALS).filter((p) => p.preys && animalWeight(sim.biome, p.key, p.weight) > 0);
   if (
     wild.some((a) => ANIMALS[a.kind].preys) ||
-    wild.filter((a) => Object.values(ANIMALS).some((p) => p.preys?.includes(a.kind))).length < HUNTERS_DRAWN_BY ||
+    wild.filter((a) => hunters.some((p) => p.preys!.includes(a.kind))).length < HUNTERS_DRAWN_BY ||
     !sim.rng.chance(HUNTERS_RETURN)
   ) {
     return;
@@ -640,11 +651,7 @@ function huntersReturn(sim: Simulation): void {
   const count = herdArrives(sim, false, true);
   if (count > 0) {
     const kind = sim.animals[sim.animals.length - 1].kind;
-    sim.addLog(
-      `A pack of ${count} ${ANIMALS[kind].plural ?? ANIMALS[kind].name.toLowerCase()} has come into the valley to hunt. They leave people alone unless provoked.`,
-      'warn',
-      true,
-    );
+    sim.addLog(huntersNews(kind, count), 'warn', true);
   }
 }
 
@@ -706,7 +713,7 @@ function leave(sim: Simulation, a: Animal): void {
   move(sim, a);
 }
 
-// Tame boars bite raiders who come within reach.
+// Tame dogs, boars and the like bite raiders who come within reach.
 function guard(sim: Simulation, a: Animal): boolean {
   const def = ANIMALS[a.kind];
   if (!def.guard || !def.bite || a.cooldown > 0) {
@@ -721,7 +728,7 @@ function guard(sim: Simulation, a: Animal): boolean {
   if (hit) {
     // Teeth don't get through armor any better than a club.
     const bite = (def.bite[0] + sim.rng.next() * (def.bite[1] - def.bite[0])) * (1 - raider.armor);
-    woundEnemy(sim, raider, bite, `A tame ${def.name.toLowerCase()}`);
+    woundEnemy(sim, raider, bite, isPet(a) ? animalCalled(a) : `A tame ${def.name.toLowerCase()}`);
   }
   // The raider fights back.
   if (raider.hp > 0 && sim.rng.next() < 0.6) {
@@ -730,7 +737,8 @@ function guard(sim: Simulation, a: Animal): boolean {
     if (a.hp <= 0) {
       sim.world.dropItemNear(a.tile, itemId('rawMeat'), Math.floor(def.meat / 2));
       sim.world.dropItemNear(a.tile, itemId('leather'), def.leather);
-      sim.addLog(`${raider.name} killed a tame ${def.name.toLowerCase()}.`, 'warn');
+      sim.addLog(`${raider.name} killed ${isPet(a) ? animalCalled(a) : `a tame ${def.name.toLowerCase()}`}.`, 'warn');
+      petLost(sim, a);
     }
   }
   a.cooldown = BITE_COOLDOWN;
@@ -1012,7 +1020,8 @@ export function hurtAnimal(sim: Simulation, a: Animal, amount: number, attacker:
       beastSlain(sim, a, attacker);
       return;
     }
-    sim.addLog(`${attacker.name} brought down a ${animalName(a).toLowerCase()}.`, 'good');
+    sim.addLog(`${attacker.name} brought down ${animalCalled(a)}.`, isPet(a) ? 'warn' : 'good');
+    petLost(sim, a);
     return;
   }
   if (a.revengeOn < 0 && def.revengeChance && sim.rng.next() < def.revengeChance) {
@@ -1040,6 +1049,9 @@ function homeward(sim: Simulation, a: Animal, home: number): number | undefined 
   }
   return undefined;
 }
+
+// In a sentence: a pet by its name, and any other as one of its kind.
+export const animalCalled = (a: Animal): string => (isPet(a) && a.name ? a.name : `a ${animalName(a).toLowerCase()}`);
 
 export function animalName(a: Animal): string {
   return a.name ? a.name[0].toUpperCase() + a.name.slice(1) : a.quarry ? 'Great boar' : ANIMALS[a.kind].name;

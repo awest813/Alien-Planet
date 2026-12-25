@@ -1,20 +1,16 @@
 import { TOUCH } from './touch';
 import { useEffect, useRef, useState } from 'react';
 import { controller } from '../game/controller';
-import { NONE, featureDef, terrainDef } from '../sim/defs';
+import { groundColor, groundSeason, plantSeason } from '../render/ground-art';
+import { hexRgb } from '../render/pixels';
+import { TERRAIN_LANDS } from '../render/tileset-layout';
+import { FEATURES, TERRAIN } from '../sim/defs';
 
-// Minimap colours by terrain, then by what stands on it.
-const TERRAIN_COLORS: Record<string, string> = {
-  deepWater: '#1d4670',
-  shallowWater: '#3d7bb0',
-  ice: '#cfe4ef',
-  sand: '#d6c286',
-  grass: '#5a8a38',
-  soil: '#6c553a',
-  stoneFloor: '#77746f',
-};
-const FEATURE_COLORS: Record<string, string> = { tree: '#2f5d27', rock: '#4a4a4f', berryBush: '#3e7a31' };
-const BUILDING_COLOR = '#d9c9a3';
+// What stands on the ground (which is the colour the map draws it, for the season and land), trees by the season.
+const TREE_COLORS = ['#35652b', '#274f22', '#9a5f2a', '#5f6a60'];
+const FEATURE_COLORS: Record<string, string> = { rock: '#4a4a4f', ironVein: '#4a4a4f', berryBush: '#3e7a31' };
+// (Told from grass, sand and snow alike.)
+const BUILDING_COLOR = '#c2603a';
 // The terrain picture is rebuilt this often; colonists and the view box are drawn every frame.
 const TERRAIN_REFRESH_MS = 2000;
 // The minimap's size at its largest, in CSS pixels (drawn at twice that, for sharp screens). Its size on the page is
@@ -22,24 +18,32 @@ const TERRAIN_REFRESH_MS = 2000;
 const SIZE = 150;
 
 function terrainImage(): HTMLCanvasElement {
-  const world = controller.sim.world;
+  const sim = controller.sim;
+  const world = sim.world;
   const canvas = document.createElement('canvas');
   canvas.width = world.width;
   canvas.height = world.height;
   const ctx = canvas.getContext('2d')!;
   const image = ctx.createImageData(world.width, world.height);
-  const rgb = (hex: string) => [1, 3, 5].map((k) => parseInt(hex.slice(k, k + 2), 16));
-  const cache = new Map<string, number[]>();
-  const colorOf = (hex: string) => cache.get(hex) ?? (cache.set(hex, rgb(hex)), cache.get(hex)!);
-  for (let i = 0; i < world.size; i++) {
-    const f = world.feature[i];
-    let hex = TERRAIN_COLORS[terrainDef(world.terrain[i]).key] ?? '#000000';
-    if (f !== NONE) {
-      const def = featureDef(f);
-      hex = FEATURE_COLORS[def.key] ?? (def.natural || def.crop ? hex : BUILDING_COLOR);
-    }
-    const [r, g, b] = colorOf(hex);
-    image.data.set([r, g, b, 255], i * 4);
+  // Every kind's colour once, not a tile at a time. (Undefined: the ground shows.)
+  const land = TERRAIN_LANDS[Math.max(0, TERRAIN_LANDS.indexOf(sim.biome))];
+  const season = groundSeason(sim);
+  const ground = TERRAIN.map((t) => hexRgb(groundColor(t.key, season, land)));
+  const features = new Map(
+    FEATURES.map((f) => {
+      const hex =
+        f.key === 'tree'
+          ? TREE_COLORS[plantSeason(sim)]
+          : (FEATURE_COLORS[f.key] ?? (f.natural || f.crop ? undefined : BUILDING_COLOR));
+      return [f.id, hex && hexRgb(hex)] as const;
+    }),
+  );
+  for (let i = 0, p = 0; i < world.size; i++, p += 4) {
+    const [r, g, b] = features.get(world.feature[i]) || ground[world.terrain[i]];
+    image.data[p] = r;
+    image.data[p + 1] = g;
+    image.data[p + 2] = b;
+    image.data[p + 3] = 255;
   }
   ctx.putImageData(image, 0, 0);
   return canvas;
@@ -105,14 +109,20 @@ export function Minimap() {
         }
       }
       const view = controller.cameraView;
-      ctx.strokeStyle = '#ffffff';
-      ctx.lineWidth = 1;
-      ctx.strokeRect(
-        view.x0 * scale + 0.5,
-        view.y0 * scale + 0.5,
-        (view.x1 - view.x0) * scale,
-        (view.y1 - view.y0) * scale,
-      );
+      // Edged in black, to show on snow.
+      for (const [color, width] of [
+        ['#000000', 4],
+        ['#ffffff', 2],
+      ] as const) {
+        ctx.strokeStyle = color;
+        ctx.lineWidth = width;
+        ctx.strokeRect(
+          view.x0 * scale + 0.5,
+          view.y0 * scale + 0.5,
+          (view.x1 - view.x0) * scale,
+          (view.y1 - view.y0) * scale,
+        );
+      }
     };
     frame = requestAnimationFrame(draw);
     return () => cancelAnimationFrame(frame);

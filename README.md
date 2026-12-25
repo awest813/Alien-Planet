@@ -262,9 +262,12 @@ How the storytelling layer works:
   right-click a raider to have the selected colonist, or everyone drafted, concentrate fire on them.
 - **Animal husbandry:** mark wild animals with the Tame tool; colonists with the Handle work type (and the
   Animals skill) calm them and try to win them over, harder for wilder animals, and a boar may lash out.
-  Tame animals stay near the colony, fed pairs often have young, and each morning tame deer give milk, muskoxen
-  shed wool (spun into cloth at the crafting bench) and grouse lay eggs (cooked like meat). Tame boars and
-  wolves bite raiders who come close. Mark a tame animal for hunting to slaughter it for meat and leather.
+  Tame animals stay near the colony, fed pairs often have young, and each morning tame deer, goats,
+  bison and camels give milk, muskoxen shed wool (spun into cloth at the crafting bench) and grouse, penguins and
+  tortoises lay eggs (cooked like meat). Tame dogs, boars, wolves, bears and tigers bite raiders who come close,
+  and a tame cat keeps most vermin out of the stores. Stray cats and dogs are the easiest to win
+  over; tame, they're given names, cheer up whoever is near, and are mourned when they die. Mark a
+  tame animal for hunting to slaughter it for meat and leather.
 - **Clothing and exposure:** colonists start in tunics. Research Tailoring to make tunics from cloth and warm
   parkas from leather at the crafting bench; clothes get a quality tier (Poor to Masterwork) from the
   crafter's skill, insulate more the better they're made, and wear out over weeks. Colonists change into
@@ -286,11 +289,12 @@ How the storytelling layer works:
   animals, artistic) improves with practice, up to 20. Artistic is used for works of art, music
   and plays. Each colonist has a couple of passions (★ interested, ★★ burning) that speed learning and
   lift their mood while doing that work. Expert skills slowly rust without practice.
-- **Wildlife and hunting:** deer, hares, boars, muskoxen, grouse, foxes and wolves roam the map, and herds
-  wander in, each species in its own numbers. Mark animals with the Hunt tool and colonists with the Hunt work
-  type will track and shoot them for raw meat (cookable) and leather. Boars and wolves often turn on their
-  hunter, and anyone nearby will fight an enraged animal. Wolves and foxes hunt the smaller animals but leave
-  people alone: a hungry predator runs down a deer, hare or grouse, the pack shares the kill, and it
+- **Wildlife and hunting:** each land has its own mix of deer, hares, boars, muskoxen, bison, goats, grouse, bears,
+  foxes, wolves and stray cats and dogs, with sloths and tigers in the forest, camels in the desert, penguins on the
+  tundra and tortoises where it's warm. More wander in, each species in its own numbers. Mark animals with the Hunt
+  tool and colonists with the Hunt work type will track and shoot them for raw meat (cookable) and leather. Boars,
+  bears, tigers and wolves often turn on their hunter, and anyone nearby will fight an enraged animal. Wolves, foxes and tigers hunt other animals but leave
+  people alone: a hungry predator runs down a deer, goat, hare or grouse, the pack shares the kill, and it
   leaves raw meat behind. Wildlife comes and goes: when the map gets crowded the herd that has been around
   longest moves on, predators with nothing left to hunt leave, and a maddened pack whose fury is spent goes
   back where it came from. A hunted-out valley slowly refills: while wildlife is under half the room there is, a
@@ -521,7 +525,7 @@ needs WebGL; without it, the page says so rather than starting.
 
 Chromebooks: **Chromebook mode** (Settings, Display) is on by itself on ChromeOS and can be turned on anywhere, for
 a Chromebook or any low-powered laptop. The map is drawn at 30 frames a second and the screen's own resolution,
-with fewer effects (no work or seasonal particles, lighter rain and fog), and two fingers on the touchpad move the
+with fewer effects (no work or seasonal particles, plainer ground, lighter rain and fog), and two fingers on the touchpad move the
 map while a pinch zooms (Settings: Scrolling, to choose). Anywhere, + and − zoom, Backspace does what Delete does,
 and a touchpad's scroll zooms in proportion rather than a full step for each of its many small events.
 

@@ -127,7 +127,7 @@ describe('fun', () => {
   };
 
   it('a game broken off at nightfall was still a good game', () => {
-    const { sim, place } = colony(4, 18);
+    const { sim, place } = colony(5, 18);
     const pins = place('skittles', 2, 2);
     const [a, b] = sim.colonists;
     for (const c of [a, b]) {

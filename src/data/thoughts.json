@@ -219,6 +219,16 @@
     "mood": 3,
     "hours": 12
   },
+  "petCompany": {
+    "label": "A pet for company",
+    "mood": 2,
+    "hours": 4
+  },
+  "petDied": {
+    "label": "We lost a pet",
+    "mood": -4,
+    "hours": 48
+  },
   "tamedAnimal": {
     "label": "Tamed an animal",
     "mood": 4,

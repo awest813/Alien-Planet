@@ -1,9 +1,9 @@
 import Phaser from 'phaser';
 import { TOOLS, Tool, controller } from '../game/controller';
-import { NONE, featureDef, itemDef, terrainId, weaponDef } from '../sim/defs';
+import { NONE, featureDef, featureId, itemDef, itemId, terrainId, weaponDef } from '../sim/defs';
 import { wheelPixels, wheelZoom } from '../game/device';
-import { snowOnGround, windFrom, windStrength } from '../sim/weather';
-import { hash2 } from '../sim/rng';
+import { windFrom, windStrength } from '../sim/weather';
+import { fbm, hash2 } from '../sim/rng';
 import { beaconTile, transmitting } from '../sim/beacon';
 import { EXCELLENT, MASTERWORK } from '../sim/art';
 import { ADULT, TEEN } from '../sim/lifespans';
@@ -16,12 +16,17 @@ import {
   PAD_SPACING,
   TILE,
   TILESET_FAR_KEY,
-  TILESET_GROUND_KEY,
   TILESET_KEY,
   createTextures,
   MARK_SIZE,
 } from './textures';
-import { TERRAIN_LANDS } from './tileset-layout';
+import { massIndex, neighbourMask, sidesOf, N, NW, W, NEIGHBOURS } from './autotile';
+import { ANIMAL_SCALE, animalTexture, collarTexture, headTexture } from './figure-art';
+import { Fringe, GROUND_KEY, GROUND_PAD, GroundAtlas, groundSeason, plantSeason, terrainRank } from './ground-art';
+import { treeKind } from './plant-art';
+import { DOOR_KEYS, WALL_KEYS } from './structure-art';
+import { TERRAIN_LANDS, TERRAIN_LOOKS, TERRAIN_VARIANTS } from './tileset-layout';
+import { autoSharpness } from './sharpness';
 import { LightBuffer, LitTile, litTiles } from './lighting';
 import { auroraOn, eclipseOn } from '../sim/storyteller';
 
@@ -36,6 +41,8 @@ interface PawnView {
 
 interface Layers {
   terrain: Phaser.Tilemaps.TilemapGPULayer;
+  // The shade walls and rock throw on the ground beside them.
+  shade: Phaser.Tilemaps.TilemapLayer;
   floor: Phaser.Tilemaps.TilemapLayer;
   floorPlan: Phaser.Tilemaps.TilemapLayer;
   filth: Phaser.Tilemaps.TilemapLayer;
@@ -44,6 +51,8 @@ interface Layers {
   feature: Phaser.Tilemaps.TilemapLayer;
   // The same features drawn by the GPU in one go, shown in place of `feature` when zoomed far out.
   featureFar: Phaser.Tilemaps.TilemapGPULayer;
+  // Trees' crowns, over the tile behind each.
+  crowns: Phaser.Tilemaps.TilemapLayer;
   items: Phaser.Tilemaps.TilemapLayer;
   roof: Phaser.Tilemaps.TilemapLayer;
   blueprint: Phaser.Tilemaps.TilemapLayer;
@@ -53,6 +62,30 @@ interface Layers {
 const SHALLOW = terrainId('shallowWater');
 const DEEP = terrainId('deepWater');
 const isWater = (t: number) => t === SHALLOW || t === DEEP;
+const TREE = featureId('tree');
+const ROCK = featureId('rock');
+const IRON_VEIN = featureId('ironVein');
+// Where each kind of wall and door is in the tileset, by feature.
+const WALL_OF = new Map(WALL_KEYS.map((key, k) => [featureId(key), k]));
+const FENCE = featureId('fence');
+const GATE = featureId('gate');
+const ROAD = featureId('road');
+// Body armor's colour over the shirt, by item.
+const ARMOR_TINTS = new Map(
+  Object.entries({ leatherArmor: 0x9a6a40, scaleArmor: 0xa4a4ae, ironMail: 0x868b96, plateArmor: 0xc4d4e6 }).map(
+    ([key, tint]) => [itemId(key), tint],
+  ),
+);
+// What a tile is to the ones beside it, for how they join up: solid, fence, and road or other flooring.
+const joinsAs = (world: World, i: number): number => {
+  const f = world.feature[i];
+  return (
+    (world.blocksRoom(i) ? 1 : 0) |
+    (f === FENCE || f === GATE ? 2 : 0) |
+    (world.floor[i] === ROAD ? 4 : world.floor[i] !== NONE ? 8 : 0)
+  );
+};
+const DOOR_OF = new Map(DOOR_KEYS.map((key, k) => [featureId(key), k]));
 
 // Light from fires and heaters, and the dimmer glow of a stove (buildings without their own light).
 const FIRE_LIGHT = { radius: 3.6, color: '#ff9a3c', flicker: true };
@@ -114,11 +147,13 @@ const stride = (moving: boolean, time: number) =>
 // Mostly plain ground, with details here and there.
 const terrainVariant = (x: number, y: number) => {
   const r = hash2(x, y, 17);
-  return r < 0.5 ? 0 : r < 0.75 ? 1 : r < 0.9 ? 2 : 3;
+  const look = r < 0.5 ? 0 : r < 0.75 ? 1 : r < 0.9 ? 2 : 3;
+  return look + TERRAIN_LOOKS * Math.floor((hash2(x, y, 19) * TERRAIN_VARIANTS) / TERRAIN_LOOKS);
 };
 // Sculptures below this quality are poor work.
 const POOR_ART = 4;
-const SEASON_INDEX: Record<string, number> = { Spring: 0, Summer: 1, Autumn: 2, Winter: 3 };
+// How long an arrow is in the air, in ticks.
+const SHOT_FLIGHT = 6;
 
 // Zooms here are as the player sees them, in the page's pixels: on a sharp screen the canvas has more pixels
 // than that (index.ts), and the camera's own zoom is this many times bigger (see `px`).
@@ -196,6 +231,14 @@ export class ColonyScene extends Phaser.Scene {
   }
   // A ground tile changed this frame: the ground's texture of tile indexes is remade once, after them all.
   private groundChanged = false;
+  private ground!: GroundAtlas;
+  // The ground, and how each tile joins its neighbours, as last drawn, a tile each: a change to either is a change
+  // to the neighbours' look.
+  private drawnTerrain = new Uint8Array(0);
+  private drawnSolid = new Uint8Array(0);
+  // Broad, soft patches of lighter and darker ground (one pixel a tile, smoothed), so open country isn't one flat
+  // colour.
+  private patches: Phaser.GameObjects.Image | undefined;
   // The far feature layer is behind the map, and when it was last brought up to date.
   private featuresChanged = false;
   private featuresSyncedAt = 0;
@@ -248,6 +291,7 @@ export class ColonyScene extends Phaser.Scene {
 
   public create(): void {
     createTextures(this);
+    this.ground = new GroundAtlas(this);
     // Above the night's shading (rings, shots and progress bars stay bright after dark), below the figures.
     this.overlay = this.add.graphics().setDepth(Depth.NIGHT + 0.5);
     this.preview = this.add.graphics().setDepth(Depth.PREVIEW);
@@ -311,6 +355,7 @@ export class ColonyScene extends Phaser.Scene {
       this.groundChanged = false;
       this.layers.terrain.generateLayerDataTexture();
     }
+    this.ground.commit();
     const far = this.viewZoom < MARKER_ZOOM;
     if (far && this.featuresChanged && (!this.featuresFar || time - this.featuresSyncedAt > 1000)) {
       this.featuresChanged = false;
@@ -321,6 +366,8 @@ export class ColonyScene extends Phaser.Scene {
       this.featuresFar = far;
       this.layers.featureFar.setVisible(far);
       this.layers.feature.setVisible(!far);
+      this.layers.crowns.setVisible(!far);
+      this.layers.shade.setVisible(!far);
     }
     if (world.structureVersion !== this.roomsVersion) {
       this.roomsVersion = world.structureVersion;
@@ -342,6 +389,9 @@ export class ColonyScene extends Phaser.Scene {
     this.drawFires();
     this.drawWeather();
     this.showRoofs();
+    // (One more picture over the whole screen to blend: left off in Chromebook mode, and once the frames
+    // have been found to run slow.)
+    this.patches?.setVisible(!controller.chromebook && !autoSharpness.plain);
   }
 
   // Roofs stay out of the way: they only show while roofs are being built or taken down.
@@ -566,7 +616,7 @@ export class ColonyScene extends Phaser.Scene {
     this.drawAurora(g, v, now);
   }
 
-  // Drifting glints on open water, and foam where it meets the shore.
+  // Drifting glints on open water. (The foam along the shore is in the ground's fringe: see ground-art.ts.)
   private drawWater(): void {
     const now = this.time.now;
     // (Chromebook mode: the glints move a little less often, a redraw of every shore in view saved.)
@@ -592,19 +642,6 @@ export class ColonyScene extends Phaser.Scene {
         }
         const px = x * TILE;
         const py = y * TILE;
-        g.fillStyle(0xffffff, 0.35);
-        if (y > 0 && !isWater(world.terrain[i - world.width])) {
-          g.fillRect(px, py, TILE, 1);
-        }
-        if (y < world.height - 1 && !isWater(world.terrain[i + world.width])) {
-          g.fillRect(px, py + TILE - 1, TILE, 1);
-        }
-        if (x > 0 && !isWater(world.terrain[i - 1])) {
-          g.fillRect(px, py, 1, TILE);
-        }
-        if (x < world.width - 1 && !isWater(world.terrain[i + 1])) {
-          g.fillRect(px + TILE - 1, py, 1, TILE);
-        }
         const seed = hash2(x, y, 5);
         const shine = Math.sin(now / 700 + seed * 12);
         if (shine > 0.4) {
@@ -644,8 +681,8 @@ export class ColonyScene extends Phaser.Scene {
     this.ship = undefined;
     // A new or loaded map can share the old one's version numbers: work the lights out afresh.
     this.glowVersion = -1;
-    this.terrainSeason = this.groundSeason();
-    this.plantSeason = SEASON_INDEX[controller.sim.season] ?? 1;
+    this.terrainSeason = groundSeason(controller.sim);
+    this.plantSeason = plantSeason(controller.sim);
     // A drag or pan begun on the old map mustn't carry its tile indexes onto the new one.
     this.drag = null;
     this.pan = null;
@@ -677,16 +714,10 @@ export class ColonyScene extends Phaser.Scene {
     // The ground covers every tile and seldom changes (a season, ice on the water), so the GPU draws it from a
     // texture of tile indexes in one go. Drawn tile by tile like the other layers, it was the biggest part of a
     // zoomed-out frame on a slow phone.
-    // (From a copy of the art with a border round each tile: see TILESET_GROUND_KEY.)
-    const groundTiles = map.addTilesetImage(
-      TILESET_GROUND_KEY,
-      TILESET_GROUND_KEY,
-      TILE,
-      TILE,
-      PAD_MARGIN,
-      PAD_SPACING,
-      0,
-    )!;
+    // (From a tileset of its own: see GroundAtlas.)
+    this.ground.clear();
+    this.ground.setLook(this.terrainSeason, TERRAIN_LANDS[this.land()]);
+    const groundTiles = map.addTilesetImage(GROUND_KEY, GROUND_KEY, TILE, TILE, GROUND_PAD, GROUND_PAD, 0)!;
     map.createBlankLayer('terrain', groundTiles)!.destroy(false);
     const ground = new Phaser.Tilemaps.TilemapGPULayer(this, map, map.getLayerIndex('terrain')!, groundTiles);
     this.add.existing(ground.setDepth(0));
@@ -701,6 +732,8 @@ export class ColonyScene extends Phaser.Scene {
     this.featuresFar = false;
     this.layers = {
       terrain: ground,
+      shade: layer('shade', 2.5),
+      crowns: layer('crowns', 3.2),
       floor: layer('floor', 0.6),
       // Planned floors show under furniture rather than over it.
       floorPlan: layer('floorPlan', 0.7).setAlpha(0.55),
@@ -722,9 +755,13 @@ export class ColonyScene extends Phaser.Scene {
       }
     }
 
+    this.drawnTerrain = Uint8Array.from(world.terrain);
+    this.drawnSolid = Uint8Array.from({ length: world.size }, (_, i) => joinsAs(world, i));
     for (let i = 0; i < world.size; i++) {
       this.drawTile(world, i);
+      this.drawShadeAt(world, i);
     }
+    this.buildPatches(world);
     this.syncIndoor(world);
     this.roomsVersion = world.structureVersion;
     world.dirty.clear();
@@ -738,23 +775,24 @@ export class ColonyScene extends Phaser.Scene {
     }
   }
 
-  // Every tile has ground, and most redraws of a tile leave it as it was.
-  private putGround(x: number, y: number, frame: number): void {
-    const tile = this.layers.terrain.getTileAt(x, y, true);
-    if (tile?.index !== frame) {
-      this.layers.terrain.putTileAt(frame, x, y, false);
-      this.groundChanged = true;
-    }
-  }
-
   private put(layer: Phaser.Tilemaps.TilemapLayer, x: number, y: number, frame: number): Phaser.Tilemaps.Tile | null {
+    // (A tile that's empty already, or shows this already, is left alone: most of what a redraw asks for.)
     const filled = this.filled.get(layer);
+    const at = y * layer.layer.width + x;
     if (frame < 0) {
-      filled?.delete(y * layer.layer.width + x);
+      if (filled && !filled.delete(at)) {
+        return null;
+      }
       layer.removeTileAt(x, y, false, false);
       return null;
     }
-    filled?.add(y * layer.layer.width + x);
+    if (filled?.has(at)) {
+      const tile = layer.layer.data[y][x];
+      if (tile?.index === frame) {
+        return tile;
+      }
+    }
+    filled?.add(at);
     return layer.putTileAt(frame, x, y, false);
   }
 
@@ -810,7 +848,8 @@ export class ColonyScene extends Phaser.Scene {
     if (def.crop) {
       return world.growth[i] >= 1 ? 0xffe27a : 0xffffff;
     }
-    const plant = def.natural && (def.harvest?.work === 'chop' || def.harvest?.work === 'forage');
+    // (Trees have art for each season.)
+    const plant = f !== TREE && def.natural && (def.harvest?.work === 'chop' || def.harvest?.work === 'forage');
     return !plant ? 0xffffff : this.plantSeason === 2 ? 0xffb36b : this.plantSeason === 3 ? 0xc4d0de : 0xffffff;
   }
 
@@ -882,29 +921,22 @@ export class ColonyScene extends Phaser.Scene {
     }
   }
 
-  // The ground's look: snow while snow lies on it (it settles while snow falls and melts above freezing), and
-  // otherwise the season's, a bare winter like late autumn. (It was white all winter, rain at 4°C and all.)
-  private groundSeason(): number {
-    const season = SEASON_INDEX[controller.sim.season] ?? 1;
-    return snowOnGround(controller.sim) ? 3 : season === 3 ? 2 : season;
-  }
-
   // The ground changes with the seasons and the snow: green in spring and summer, golden in autumn and a bare
   // winter, white under snow. Plants are tinted for the season.
   private syncSeason(world: World): void {
-    const season = this.groundSeason();
-    const plants = SEASON_INDEX[controller.sim.season] ?? 1;
+    const season = groundSeason(controller.sim);
+    const plants = plantSeason(controller.sim);
     if (season === this.terrainSeason && plants === this.plantSeason) {
       return;
     }
     this.terrainSeason = season;
     this.plantSeason = plants;
-    for (let i = 0; i < world.size; i++) {
-      const x = world.xOf(i);
-      const y = world.yOf(i);
-      this.putGround(x, y, Frames.terrain(world.terrain[i], terrainVariant(x, y), season, this.land()));
-    }
+    this.ground.setLook(season, TERRAIN_LANDS[this.land()]);
     for (const i of world.tilesWith('features')) {
+      if (world.feature[i] === TREE) {
+        this.drawTree(world, i);
+        continue;
+      }
       const tile = this.layers.feature.getTileAt(world.xOf(i), world.yOf(i));
       if (tile) {
         tile.tint = this.featureTint(world, i);
@@ -912,19 +944,34 @@ export class ColonyScene extends Phaser.Scene {
     }
   }
 
+  // A tree by its kind and the season, and its crown on the tile behind.
+  private drawTree(world: World, i: number): Phaser.Tilemaps.Tile | null {
+    const x = world.xOf(i);
+    const y = world.yOf(i);
+    const kind = treeKind(x, y, TERRAIN_LANDS[this.land()]);
+    if (y > 0) {
+      this.put(this.layers.crowns, x, y - 1, Frames.treeTop(kind, this.plantSeason));
+    }
+    return this.put(this.layers.feature, x, y, Frames.tree(kind, this.plantSeason));
+  }
+
   private drawTile(world: World, i: number): void {
     const x = world.xOf(i);
     const y = world.yOf(i);
     const L = this.layers;
-    this.putGround(x, y, Frames.terrain(world.terrain[i], terrainVariant(x, y), this.terrainSeason, this.land()));
-    this.put(L.floor, x, y, world.floor[i] !== NONE ? Frames.feature(world.floor[i]) : -1);
+    this.drawGround(world, i);
+    this.put(L.floor, x, y, this.floorFrame(world, i));
     this.put(L.roof, x, y, world.roof[i] !== NONE ? Frames.feature(world.roof[i]) : -1);
     this.put(L.filth, x, y, world.filth[i] !== 0 ? Frames.filth(world.filthKind(i), world.filthAmount(i)) : -1);
     const zone = world.zone[i];
     this.put(L.zone, x, y, zone === 0 ? -1 : zone >= GROW_ZONE ? Frames.GROW_ZONE : Frames.ZONE);
     const f = world.feature[i];
-    const featureFrame = f === NONE ? -1 : featureDef(f).crop ? Frames.crop(f, world.growth[i]) : Frames.feature(f);
-    const featureTile = this.put(L.feature, x, y, featureFrame);
+    const featureFrame = this.featureFrame(world, i);
+    const tree = f === TREE;
+    const featureTile = tree ? this.drawTree(world, i) : this.put(L.feature, x, y, featureFrame);
+    if (!tree && y > 0) {
+      this.put(L.crowns, x, y - 1, -1);
+    }
     const far = L.featureFar.getTileAt(x, y, true);
     if ((far?.index ?? -1) !== featureFrame) {
       if (featureFrame < 0) {
@@ -949,6 +996,136 @@ export class ColonyScene extends Phaser.Scene {
       world.designation[i] !== Designation.NONE ? Frames.designation(world.designation[i]) : -1,
     );
     this.updateItemLabel(world, i);
+  }
+
+  private floorFrame(world: World, i: number): number {
+    const f = world.floor[i];
+    if (f !== ROAD) {
+      return f === NONE ? -1 : Frames.feature(f);
+    }
+    // (It runs on into more road, any other floor, and up to a wall or door.)
+    const mask = neighbourMask(
+      world.xOf(i),
+      world.yOf(i),
+      world.width,
+      world.height,
+      (n) => (joinsAs(world, n) & 13) !== 0,
+      true,
+    );
+    return Frames.road(massIndex(mask));
+  }
+
+  // What stands on a tile: rock and walls by what they join up with, the rest one picture each.
+  private featureFrame(world: World, i: number): number {
+    const f = world.feature[i];
+    if (f === NONE) {
+      return -1;
+    }
+    const wall = WALL_OF.get(f);
+    const door = DOOR_OF.get(f);
+    if (f === ROCK || f === IRON_VEIN || wall !== undefined || door !== undefined) {
+      const x = world.xOf(i);
+      const y = world.yOf(i);
+      const mask = neighbourMask(x, y, world.width, world.height, (n) => world.blocksRoom(n), true);
+      const sides = sidesOf(mask);
+      if (wall !== undefined) {
+        return Frames.wall(wall, sides);
+      }
+      if (door !== undefined) {
+        // (Walls north and south of it, and not both beside it: the wall runs north to south.)
+        return (sides & 5) === 5 && (sides & 10) !== 10 ? Frames.doorSide(door) : Frames.feature(f);
+      }
+      const look = Math.floor(hash2(x, y, 29) * 4);
+      return mask === 255 && look > 1
+        ? Frames.rockInner(f === IRON_VEIN, look - 1)
+        : Frames.rock(f === IRON_VEIN, massIndex(mask));
+    }
+    if (f === FENCE || f === GATE) {
+      const mask = neighbourMask(
+        world.xOf(i),
+        world.yOf(i),
+        world.width,
+        world.height,
+        (n) => (joinsAs(world, n) & 3) !== 0,
+      );
+      const sides = sidesOf(mask);
+      return f === FENCE
+        ? Frames.fence(sides)
+        : (sides & 5) !== 0 && (sides & 10) === 0
+          ? Frames.gateSide
+          : Frames.feature(f);
+    }
+    return featureDef(f).crop ? Frames.crop(f, world.growth[i]) : Frames.feature(f);
+  }
+
+  // A tile's ground, with the kinds next door that lie over it creeping in over its edges: up to two, the lowest and
+  // the highest. (Every tile has ground, and most redraws of a tile leave it as it was.)
+  private drawGround(world: World, i: number): void {
+    const x = world.xOf(i);
+    const y = world.yOf(i);
+    const own = world.terrain[i];
+    const rank = terrainRank(own);
+    let low = -1;
+    let high = -1;
+    for (const [dx, dy] of NEIGHBOURS) {
+      if (!world.inBounds(x + dx, y + dy)) {
+        continue;
+      }
+      const t = world.terrain[world.idx(x + dx, y + dy)];
+      if (t !== own && terrainRank(t) > rank) {
+        low = low < 0 || terrainRank(t) < terrainRank(low) ? t : low;
+        high = high < 0 || terrainRank(t) > terrainRank(high) ? t : high;
+      }
+    }
+    const fringe = (t: number): Fringe => ({
+      terrain: t,
+      mask: neighbourMask(x, y, world.width, world.height, (n) => world.terrain[n] === t),
+    });
+    const frame =
+      low < 0
+        ? this.ground.plainFrame(own, terrainVariant(x, y))
+        : this.ground.mixFrame(own, low === high ? [fringe(low)] : [fringe(low), fringe(high)]);
+    if (this.layers.terrain.getTileAt(x, y, true)?.index === frame) {
+      return;
+    }
+    const tile = this.layers.terrain.putTileAt(frame, x, y, false);
+    if (tile) {
+      // (Half the plain ones mirrored: twice the looks, so a pebble isn't always in the same spot.)
+      tile.flipX = low < 0 && hash2(x, y, 23) < 0.5;
+    }
+    this.groundChanged = true;
+  }
+
+  // Shade falling on a tile from what's tall to the north and west of it.
+  private drawShadeAt(world: World, i: number): void {
+    const x = world.xOf(i);
+    const y = world.yOf(i);
+    let sides = 0;
+    if (!world.blocksRoom(i)) {
+      const mask = neighbourMask(x, y, world.width, world.height, (n) => world.blocksRoom(n));
+      sides = (mask & N ? 1 : 0) | (mask & W ? 2 : 0) | (mask & NW ? 4 : 0);
+    }
+    this.put(this.layers.shade, x, y, sides ? Frames.shade(sides) : -1);
+  }
+
+  private buildPatches(world: World): void {
+    const key = 'ground-patches';
+    this.patches?.destroy();
+    if (this.textures.exists(key)) {
+      this.textures.remove(key);
+    }
+    const texture = this.textures.createCanvas(key, world.width, world.height)!;
+    const ctx = texture.getContext();
+    const image = ctx.createImageData(world.width, world.height);
+    for (let i = 0; i < world.size; i++) {
+      const v = fbm(world.xOf(i) / 9, world.yOf(i) / 9, 1601, 3) - 0.5;
+      const light = v > 0 ? 255 : 0;
+      image.data.set([light, light, v > 0 ? 170 : 40, Math.min(1, Math.abs(v) * 2.4) * (v > 0 ? 34 : 58)], i * 4);
+    }
+    ctx.putImageData(image, 0, 0);
+    texture.refresh();
+    texture.setFilter(Phaser.Textures.FilterMode.LINEAR);
+    this.patches = this.add.image(0, 0, key).setOrigin(0).setScale(TILE).setDepth(0.3);
   }
 
   private updateItemLabel(world: World, i: number): void {
@@ -990,7 +1167,37 @@ export class ColonyScene extends Phaser.Scene {
     if (world.dirty.size === 0) {
       return;
     }
-    world.dirty.forEach((i) => this.drawTile(world, i));
+    // A wall gone up or rock mined changes how its neighbours join up, and the ground changing (ice, a drained
+    // shore) its neighbours' fringes: those are drawn again too.
+    const joins = new Set<number>();
+    const fringes = new Set<number>();
+    const around = (i: number, out: Set<number>) => {
+      out.add(i);
+      for (const [dx, dy] of NEIGHBOURS) {
+        if (world.inBounds(world.xOf(i) + dx, world.yOf(i) + dy)) {
+          out.add(world.idx(world.xOf(i) + dx, world.yOf(i) + dy));
+        }
+      }
+    };
+    world.dirty.forEach((i) => {
+      const now = joinsAs(world, i);
+      if (now !== this.drawnSolid[i]) {
+        this.drawnSolid[i] = now;
+        around(i, joins);
+      }
+      if (world.terrain[i] !== this.drawnTerrain[i]) {
+        this.drawnTerrain[i] = world.terrain[i];
+        around(i, fringes);
+      }
+      this.drawTile(world, i);
+    });
+    joins.forEach((i) => {
+      if (!world.dirty.has(i)) {
+        this.drawTile(world, i);
+      }
+      this.drawShadeAt(world, i);
+    });
+    fringes.forEach((i) => this.drawGround(world, i));
     world.dirty.clear();
   }
 
@@ -1008,12 +1215,42 @@ export class ColonyScene extends Phaser.Scene {
 
   // ---- Colonists ----
 
+  // Armor over the shirt and the weapon in hand, empty until they're told what to show.
+  private createGear(): [Phaser.GameObjects.Image, Phaser.GameObjects.Image] {
+    return [
+      this.add.image(0, 0, 'pawn-armor').setVisible(false),
+      this.add.image(5, 2, TILESET_KEY, Frames.item(1)).setScale(0.65).setVisible(false),
+    ];
+  }
+
+  private showGear(
+    armor: Phaser.GameObjects.Image,
+    weapon: Phaser.GameObjects.Image,
+    armorItem: number | undefined,
+    // The weapon's key, or null with none in hand.
+    held: string | null,
+    left: boolean,
+  ): void {
+    armor.setVisible(armorItem !== undefined);
+    if (armorItem !== undefined) {
+      armor.setTint(ARMOR_TINTS.get(armorItem) ?? 0xb0b0b0);
+    }
+    const item = held === null ? undefined : weaponDef(held).item;
+    weapon.setVisible(item !== undefined);
+    if (item !== undefined) {
+      weapon
+        .setFrame(Frames.item(item))
+        .setX(left ? -5 : 5)
+        .setFlipX(left);
+    }
+  }
+
   private createPawn(c: Colonist): PawnView {
     const color = Phaser.Display.Color.HexStringToColor(c.color).color;
     const legs = this.add.image(0, 0, 'pawn-legs-0');
     const body = this.add.image(0, 0, 'pawn-body').setTint(color);
-    const head = this.add.image(0, 0, 'pawn-head');
-    const figure = this.add.container(0, 0, [legs, body, head]);
+    const head = this.add.image(0, 0, headTexture(this, c.id, c.age));
+    const figure = this.add.container(0, 0, [legs, body, head, ...this.createGear()]);
     const carry = this.add.image(5, 3, TILESET_KEY, Frames.item(1)).setScale(0.55).setVisible(false);
     const label = this.mapText(0, -11, c.name, {
       fontFamily: 'system-ui, sans-serif',
@@ -1056,6 +1293,7 @@ export class ColonyScene extends Phaser.Scene {
 
   private syncPawns(): void {
     const time = this.time.now;
+    const world = controller.sim.world;
     for (const c of controller.sim.colonists) {
       let pawn = this.pawns.get(c.id);
       if (!pawn) {
@@ -1074,6 +1312,26 @@ export class ColonyScene extends Phaser.Scene {
         !controller.sim.departed && c.away !== 'gone' && !buried(c) && this.nearView(pawn.root.x, pawn.root.y),
       );
       (pawn.figure.getAt(0) as Phaser.GameObjects.Image).setTexture(stride(moving && !downed && !dead, time));
+      // (Hair greys with age.)
+      const head = pawn.figure.getAt(2) as Phaser.GameObjects.Image;
+      const look = headTexture(this, c.id, c.age);
+      if (head.texture.key !== look) {
+        head.setTexture(look);
+      }
+      // Facing the way they're walking.
+      const ahead = moving ? world.xOf(c.path[0]) - world.xOf(c.tile) : 0;
+      if (ahead !== 0) {
+        head.setFlipX(ahead < 0);
+      }
+      // (The weapon only while it's wanted: drafted, or out hunting.)
+      const armed = (c.drafted || c.job?.type === 'hunt') && !c.sleeping && !dead && !downed && !c.carrying;
+      this.showGear(
+        pawn.figure.getAt(3) as Phaser.GameObjects.Image,
+        pawn.figure.getAt(4) as Phaser.GameObjects.Image,
+        c.armor?.item,
+        armed ? c.weapon : null,
+        head.flipX,
+      );
       pawn.root.setAlpha(dead ? 0.55 : 1);
       pawn.figure.setAngle(c.sleeping || dead || downed ? 90 : 0);
       // Children are small, teens nearly grown.
@@ -1207,7 +1465,7 @@ export class ColonyScene extends Phaser.Scene {
         const legs = this.add.image(0, 0, 'pawn-legs-0');
         const envoy = envoyIds.has(v.id);
         const body = this.add.image(0, 0, 'pawn-body').setTint(envoy ? 0x4a6fa5 : 0x5f9a4a);
-        const head = this.add.image(0, 0, 'pawn-head');
+        const head = this.add.image(0, 0, headTexture(this, v.id));
         const label = this.mapText(0, -11, v.name, {
           fontFamily: 'system-ui, sans-serif',
           fontSize: '6px',
@@ -1236,7 +1494,7 @@ export class ColonyScene extends Phaser.Scene {
     const legs = this.add.image(0, 0, 'pawn-legs-0').setTint(0x9a9aa0);
     const body = this.add.image(0, 0, 'pawn-body').setTint(tint);
     // Allies go bareheaded, like the traders from the same valley; raiders wear hoods.
-    const head = this.add.image(0, 0, ally ? 'pawn-head' : 'raider-head');
+    const head = this.add.image(0, 0, ally ? headTexture(this, e.id) : 'raider-head');
     // Allies carry a small round shield on the arm, so they read as fighters rather than traders.
     const parts: Phaser.GameObjects.GameObject[] = [legs, body, head];
     if (ally) {
@@ -1246,6 +1504,10 @@ export class ColonyScene extends Phaser.Scene {
       shield.fillStyle(0xe8d27a, 1).fillCircle(-4, 2, 1.2);
       parts.push(shield);
     }
+    const [armor, weapon] = this.createGear();
+    this.showGear(armor, weapon, e.armorItem, e.weapon, false);
+    // (Under the shield, over the shirt.)
+    parts.splice(3, 0, armor, weapon);
     return this.add.container(0, 0, parts).setDepth(Depth.PAWNS);
   }
 
@@ -1282,21 +1544,21 @@ export class ColonyScene extends Phaser.Scene {
       body.setTint(a.revengeOn >= 0 ? 0xff8a8a : 0xffffff);
       (beast.getAt(1) as Phaser.GameObjects.Image).setVisible(a.hunted);
       (beast.getAt(2) as Phaser.GameObjects.Image).setVisible(a.taming);
-      (beast.getAt(3) as Phaser.GameObjects.Image).setVisible(a.tame);
+      (beast.getAt(3) as Phaser.GameObjects.Image).setVisible(a.tame).setFlipX(body.flipX);
     }
   }
 
   private createAnimal(a: Animal): Phaser.GameObjects.Container {
-    // The great beast is drawn larger than life.
-    const body = this.add.image(0, 0, `animal-${a.kind}`).setScale(a.kind === 'greatBeast' ? 1.8 : 1);
-    // A red crosshair over animals marked for hunting, a green ring over those to be tamed, and a collar on tame
-    // ones (centred a little above the animal; see createMarkTextures).
+    // The biggest are drawn larger than a tile, the great beast larger than life.
+    const body = this.add.image(0, 0, animalTexture(a.kind, a.id)).setScale(ANIMAL_SCALE[a.kind] ?? 1);
+    // A red crosshair over animals marked for hunting, a green ring over those to be tamed (centred a little
+    // above the animal; see createMarkTextures), and a collar on tame ones.
     // (The middle pixel of the mark is the one just right of and below (0, -9).)
     const middle = (MARK_SIZE - 1) / 2;
     const above = (key: string) => this.add.image(-middle, -9 - middle, key).setOrigin(0);
     const marker = above('mark-hunt');
     const taming = above('mark-taming');
-    const collar = this.add.image(-2, -3, 'mark-collar').setOrigin(0);
+    const collar = this.add.image(0, 0, collarTexture(a.kind)).setScale(body.scale);
     return this.add.container(0, 0, [body, marker, taming, collar]).setDepth(Depth.PAWNS - 1);
   }
 
@@ -1339,6 +1601,12 @@ export class ColonyScene extends Phaser.Scene {
       const x = world.xOf(e.tile) + (world.xOf(to) - world.xOf(e.tile)) * t;
       const y = world.yOf(e.tile) + (world.yOf(to) - world.yOf(e.tile)) * t;
       raider.setPosition((x + 0.5) * TILE, (y + 0.5) * TILE).setAlpha(e.fleeing ? 0.6 : 1);
+      const ahead = world.xOf(to) - world.xOf(e.tile);
+      const weapon = raider.getAt(4) as Phaser.GameObjects.Image;
+      if (ahead !== 0 && weapon.flipX !== ahead < 0) {
+        weapon.setFlipX(ahead < 0).setX(ahead < 0 ? -5 : 5);
+        (raider.getAt(2) as Phaser.GameObjects.Image).setFlipX(ahead < 0);
+      }
       (raider.getAt(0) as Phaser.GameObjects.Image).setTexture(stride(e.path.length > 0, this.time.now));
       this.raiderLabels.get(e.id)!.setVisible(controller.settings.showNames && this.labelsReadable && raider.visible);
     }
@@ -1492,7 +1760,25 @@ export class ColonyScene extends Phaser.Scene {
       const tx = (world.xOf(shot.to) + 0.5) * TILE;
       const ty = (world.yOf(shot.to) + 0.5) * TILE;
       if (shot.ranged) {
-        g.lineStyle(1, shot.hit ? 0xffe08a : 0x9aa0a8, 0.8).lineBetween(fx, fy, tx, ty);
+        // An arrow on its way, a faint streak behind it; where it struck or fell, it stands a moment.
+        const age = (sim.tick - shot.tick + controller.tickFraction) / SHOT_FLIGHT;
+        const at = Math.max(0, Math.min(1, age));
+        const far = Math.hypot(tx - fx, ty - fy) || 1;
+        const ux = (tx - fx) / far;
+        const uy = (ty - fy) / far;
+        const ax = fx + (tx - fx) * at;
+        const ay = fy + (ty - fy) * at;
+        const tail = Math.min(far * at, 7);
+        g.lineStyle(1, shot.hit ? 0xffe08a : 0xc8ccd4, 0.22).lineBetween(fx, fy, ax, ay);
+        g.lineStyle(1.4, 0x2a1c12, 0.9).lineBetween(ax - ux * tail, ay - uy * tail, ax, ay);
+        g.fillStyle(shot.hit ? 0xffe08a : 0xdfe4ea, 1).fillTriangle(
+          ax + ux * 2.5,
+          ay + uy * 2.5,
+          ax - ux - uy * 1.6,
+          ay - uy + ux * 1.6,
+          ax - ux + uy * 1.6,
+          ay - uy - ux * 1.6,
+        );
       } else if (shot.hit) {
         // A ring round the one struck (a dot would sit under their figure).
         g.lineStyle(1.5, 0xff5c5c, 0.9).strokeCircle(tx, ty, 6);

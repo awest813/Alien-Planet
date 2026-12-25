@@ -53,11 +53,30 @@ export class FrameWatch {
   }
 }
 
-// What Auto has found this visit: whether the frames ran slow and it dropped to fast, and its watch on them.
-export const autoSharpness = { slow: false, watch: new FrameWatch() };
+// What's been given up this visit for frames that ran slow, and the watch on them: first the soft patches over the
+// ground (`plain`: little to miss, on any screen), then, if that wasn't enough, Auto's sharpness (`slow`).
+export const autoSharpness = { plain: false, slow: false, watch: new FrameWatch() };
+
+// Takes one frame's time; true if the map is to be drawn less sharply from now on. `sharp`: whether it's Auto that
+// draws it sharper than the page, so there's sharpness to give up.
+export function watchFrame(deltaMs: number, sharp: boolean): boolean {
+  if (autoSharpness.plain && (autoSharpness.slow || !sharp)) {
+    return false;
+  }
+  if (!autoSharpness.watch.frame(deltaMs)) {
+    return false;
+  }
+  if (!autoSharpness.plain) {
+    autoSharpness.plain = true;
+    return false;
+  }
+  autoSharpness.slow = true;
+  return true;
+}
 
 // Auto, try sharp again (the player asked, from Settings): it watches the frames afresh.
 export function retrySharp(): void {
+  autoSharpness.plain = false;
   autoSharpness.slow = false;
   autoSharpness.watch = new FrameWatch();
 }
