@@ -32,6 +32,9 @@ the hardest start (see below); marriages rarely end.
     Furniture and items have light, shade and an outline.
   - Windows and firing slits sit in the wall line, fences and gates join only where the fence goes on, and roads have
     worn edges. Fighters show their armor and the weapon in hand (a colonist's when drafted or hunting), and arrows fly.
+  - Pieces that read as something else are redrawn as pixel grids (`pictures.ts`): spear, bows, milk, pottery, cotton,
+    stone, tool kit, stove, wind turbine, armchair, fishing spot and icebox. Brick floors and carpets run on from tile
+    to tile. The app icon and favicon are the game's own ship (they were a template's fox and a blank square).
   - The minimap takes its ground colours from the map's: each land's own grass, autumn, and snow while it lies. (It was
     green all year.)
   - Cost, on an XL forest drawn in software (no real GPU was to hand): normal mode takes about a third to a half more a

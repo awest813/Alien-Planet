@@ -1,3 +1,4 @@
+import { drawBrickFloor, drawCarpet, drawPicture } from './pictures';
 import Phaser from 'phaser';
 import { FEATURES, ITEMS } from '../sim/defs';
 import { hash2 } from '../sim/rng';
@@ -261,6 +262,9 @@ function drawFilth(c: Ctx, kind: number, amount: number): void {
 const isWall = (key: string): key is WallKey => (WALL_KEYS as readonly string[]).includes(key);
 
 function drawFeature(c: Ctx, key: string): void {
+  if (drawPicture(c, key)) {
+    return;
+  }
   if (isWall(key)) {
     drawWall(c, key, 0);
     return;
@@ -330,23 +334,10 @@ function drawFeature(c: Ctx, key: string): void {
       c.fillRect(8, 10, 4, 1);
       break;
     case 'brickFloor':
-      // Flat pavers in a basket weave, with pale mortar: plainly a floor, not a wall.
-      c.fillStyle = '#cbb8a4';
-      c.fillRect(0, 0, TILE, TILE);
-      c.fillStyle = '#b8734f';
-      for (let by = 0; by < 2; by++) {
-        for (let bx = 0; bx < 2; bx++) {
-          const ox = bx * 8;
-          const oy = by * 8;
-          if ((bx + by) % 2 === 0) {
-            c.fillRect(ox + 1, oy + 1, 6, 3);
-            c.fillRect(ox + 1, oy + 4, 6, 3);
-          } else {
-            c.fillRect(ox + 1, oy + 1, 3, 6);
-            c.fillRect(ox + 4, oy + 1, 3, 6);
-          }
-        }
-      }
+      drawBrickFloor(c);
+      break;
+    case 'carpet':
+      drawCarpet(c);
       break;
     case 'millstone':
       // Two round stones, one on the other, turned by a wooden arm.
@@ -477,19 +468,6 @@ function drawFeature(c: Ctx, key: string): void {
     case 'healrootPlant':
     case 'poplarPlant':
       drawCrop(c, key, 2);
-      break;
-    case 'stove':
-      c.fillStyle = '#3c3b40';
-      c.fillRect(1, 2, 14, 13);
-      c.fillStyle = '#6d6c73';
-      c.fillRect(1, 2, 14, 2);
-      c.fillStyle = '#1e1d21';
-      c.fillRect(3, 6, 4, 4);
-      c.fillRect(9, 6, 4, 4);
-      c.fillStyle = '#ff8a3d';
-      c.fillRect(4, 11, 8, 2);
-      c.fillStyle = '#ffd166';
-      c.fillRect(6, 11, 4, 1);
       break;
     case 'craftingBench':
       c.fillStyle = '#5a3818';
@@ -1411,25 +1389,6 @@ function drawFeature(c: Ctx, key: string): void {
       c.fillRect(8, 12, 1, 3);
       c.fillRect(12, 12, 1, 3);
       break;
-    case 'windTurbine':
-      // A mast, a hub and three pale blades.
-      c.fillStyle = 'rgba(0,0,0,0.25)';
-      c.fillRect(5, 14, 6, 2);
-      c.fillStyle = '#8a8f98';
-      c.fillRect(7, 7, 2, 8);
-      c.fillStyle = '#e4e8ee';
-      c.fillRect(7, 0, 2, 6);
-      c.fillRect(2, 8, 2, 2);
-      c.fillRect(4, 7, 2, 2);
-      c.fillRect(10, 7, 2, 2);
-      c.fillRect(12, 8, 2, 2);
-      c.fillStyle = '#b8bec8';
-      c.fillRect(8, 0, 1, 6);
-      c.fillRect(2, 9, 2, 1);
-      c.fillRect(12, 9, 2, 1);
-      c.fillStyle = '#5a5f68';
-      c.fillRect(6, 5, 4, 3);
-      break;
     case 'parkBench':
       // Slatted seat and back on iron legs.
       c.fillStyle = 'rgba(0,0,0,0.2)';
@@ -1508,16 +1467,6 @@ function drawFeature(c: Ctx, key: string): void {
       c.fillRect(10, 4, 1, 1);
       c.fillRect(5, 7, 1, 1);
       break;
-    case 'armchair':
-      c.fillStyle = '#7a2e3a';
-      c.fillRect(2, 2, 12, 12);
-      c.fillStyle = '#a3404f';
-      c.fillRect(4, 5, 8, 8);
-      c.fillStyle = '#5a1f28';
-      c.fillRect(2, 2, 12, 2);
-      c.fillRect(2, 4, 2, 10);
-      c.fillRect(12, 4, 2, 10);
-      break;
     case 'horseshoePin':
       c.fillStyle = 'rgba(0,0,0,0.2)';
       c.fillRect(3, 12, 10, 2);
@@ -1552,15 +1501,6 @@ function drawFeature(c: Ctx, key: string): void {
       c.fillStyle = '#b8b7bc';
       c.fillRect(1, 1, 5, 1);
       c.fillRect(9, 9, 5, 1);
-      break;
-    case 'carpet':
-      c.fillStyle = '#8c3a3a';
-      c.fillRect(0, 0, 16, 16);
-      c.fillStyle = '#a24848';
-      c.fillRect(2, 2, 12, 12);
-      c.fillStyle = '#d9b35a';
-      c.fillRect(7, 4, 2, 8);
-      c.fillRect(4, 7, 8, 2);
       break;
     case 'roof':
       // Drawn over the map, so mostly see-through: a faint shade with diagonal battens.
@@ -1605,20 +1545,6 @@ function drawFeature(c: Ctx, key: string): void {
       c.fillStyle = '#5a3a1f';
       c.fillRect(0, 2, 16, 1);
       c.fillRect(0, 12, 16, 1);
-      break;
-    case 'fishingSpot':
-      c.fillStyle = '#9b6d42';
-      c.fillRect(2, 6, 12, 8);
-      c.fillStyle = '#6b4423';
-      c.fillRect(2, 9, 12, 1);
-      c.fillRect(2, 13, 12, 1);
-      c.fillStyle = '#4a2e18';
-      c.fillRect(3, 1, 1, 6);
-      c.fillStyle = '#d8d8de';
-      c.fillRect(4, 1, 8, 1);
-      c.fillRect(12, 1, 1, 4);
-      c.fillStyle = '#ff5c5c';
-      c.fillRect(12, 5, 1, 1);
       break;
     case 'spikeTrap':
       c.fillStyle = 'rgba(70, 50, 30, 0.45)';
@@ -1789,17 +1715,6 @@ function drawFeature(c: Ctx, key: string): void {
         c.fillRect(1, y, 14, 1);
       }
       break;
-    case 'icebox':
-      c.fillStyle = '#9ad1ff';
-      c.fillRect(1, 1, 14, 14);
-      c.fillStyle = '#cfe8ff';
-      c.fillRect(2, 2, 12, 2);
-      c.fillStyle = '#5585cc';
-      c.fillRect(1, 1, 14, 1);
-      c.fillRect(1, 14, 14, 1);
-      c.fillRect(7, 5, 2, 8);
-      c.fillRect(4, 8, 8, 2);
-      break;
     case 'sunLamp':
       c.fillStyle = '#5c5b60';
       c.fillRect(7, 7, 2, 8);
@@ -1853,6 +1768,9 @@ function drawDesignation(c: Ctx, color: string, cross: boolean): void {
 }
 
 function drawItem(c: Ctx, key: string): void {
+  if (drawPicture(c, key)) {
+    return;
+  }
   switch (key) {
     case 'wood':
       c.fillStyle = '#5a3818';
@@ -1865,28 +1783,6 @@ function drawItem(c: Ctx, key: string): void {
       c.fillRect(13, 9, 1, 2);
       c.fillRect(12, 6, 1, 2);
       break;
-    case 'stone':
-      c.fillStyle = '#5c5b60';
-      c.fillRect(3, 8, 5, 4);
-      c.fillRect(8, 6, 5, 6);
-      c.fillStyle = '#8a8990';
-      c.fillRect(3, 8, 4, 1);
-      c.fillRect(8, 6, 4, 1);
-      break;
-    case 'toolKit':
-      // A hammer across a saw.
-      c.fillStyle = '#b7bcc2';
-      c.fillRect(2, 10, 10, 3);
-      c.fillStyle = '#8c9197';
-      for (let x = 2; x < 12; x += 2) {
-        c.fillRect(x, 13, 1, 1);
-      }
-      c.fillStyle = '#7a5434';
-      c.fillRect(12, 10, 3, 3);
-      c.fillRect(7, 3, 2, 8);
-      c.fillStyle = '#6f757c';
-      c.fillRect(5, 2, 6, 3);
-      break;
     case 'wool':
       c.fillStyle = '#e6e0d2';
       c.fillRect(3, 7, 10, 6);
@@ -1895,22 +1791,6 @@ function drawItem(c: Ctx, key: string): void {
       c.fillRect(4, 9, 2, 2);
       c.fillRect(9, 8, 2, 2);
       c.fillRect(7, 11, 2, 1);
-      break;
-    case 'milk':
-      // A stoppered clay jug of milk.
-      c.fillStyle = '#8a5a34';
-      c.fillRect(5, 6, 7, 8);
-      c.fillRect(6, 4, 5, 2);
-      c.fillStyle = '#a8724a';
-      c.fillRect(6, 7, 2, 6);
-      c.fillStyle = '#f4f1e8';
-      c.fillRect(6, 3, 5, 1);
-      c.fillStyle = '#6b4426';
-      c.fillRect(12, 7, 2, 1);
-      c.fillRect(13, 8, 1, 3);
-      c.fillRect(12, 11, 2, 1);
-      c.fillStyle = '#d8d2c2';
-      c.fillRect(7, 2, 3, 1);
       break;
     case 'egg':
       c.fillStyle = '#efe6d2';
@@ -1972,23 +1852,6 @@ function drawItem(c: Ctx, key: string): void {
       c.fillRect(1, 10, 1, 2);
       c.fillRect(6, 8, 1, 4);
       c.fillRect(11, 10, 1, 2);
-      break;
-    case 'pottery':
-      // A jug and a bowl.
-      c.fillStyle = '#a8583a';
-      c.fillRect(3, 5, 6, 8);
-      c.fillRect(4, 3, 4, 2);
-      c.fillRect(9, 6, 1, 1);
-      c.fillRect(10, 6, 1, 4);
-      c.fillRect(9, 9, 1, 1);
-      c.fillRect(9, 11, 6, 2);
-      c.fillRect(8, 10, 7, 1);
-      c.fillStyle = '#c97a56';
-      c.fillRect(3, 5, 2, 6);
-      c.fillRect(8, 10, 7, 1);
-      c.fillRect(4, 3, 4, 1);
-      c.fillStyle = '#e8dcc0';
-      c.fillRect(3, 8, 6, 1);
       break;
     case 'glass':
       // Two clear sheets.
@@ -2287,15 +2150,6 @@ function drawItem(c: Ctx, key: string): void {
       c.fillStyle = '#7fb347';
       c.fillRect(6, 7, 2, 1);
       break;
-    case 'cotton':
-      c.fillStyle = '#f4f1e8';
-      [
-        [3, 8],
-        [7, 6],
-        [10, 9],
-        [6, 10],
-      ].forEach(([x, y]) => c.fillRect(x, y, 4, 4));
-      break;
     case 'rawMeat':
       c.fillStyle = '#8f2f3a';
       c.fillRect(3, 7, 10, 6);
@@ -2375,22 +2229,6 @@ function drawItem(c: Ctx, key: string): void {
       c.fillStyle = '#9a6a3a';
       c.fillRect(3, 7, 10, 2);
       break;
-    case 'shortBow':
-      c.fillStyle = '#8a6038';
-      c.fillRect(5, 3, 2, 10);
-      c.fillRect(6, 2, 2, 1);
-      c.fillRect(6, 13, 2, 1);
-      c.fillStyle = '#e8e4da';
-      c.fillRect(8, 2, 1, 12);
-      break;
-    case 'longbow':
-      c.fillStyle = '#7a5434';
-      c.fillRect(5, 1, 2, 14);
-      c.fillRect(6, 0, 2, 1);
-      c.fillRect(6, 15, 2, 1);
-      c.fillStyle = '#e8e4da';
-      c.fillRect(9, 0, 1, 16);
-      break;
     case 'crossbow':
       c.fillStyle = '#6b4423';
       c.fillRect(7, 3, 2, 11);
@@ -2417,13 +2255,6 @@ function drawItem(c: Ctx, key: string): void {
       c.fillStyle = '#6b4423';
       c.fillRect(6, 2, 1, 1);
       c.fillRect(9, 4, 1, 1);
-      break;
-    case 'spear':
-      c.fillStyle = '#7a5434';
-      c.fillRect(7, 4, 2, 12);
-      c.fillStyle = '#8c8b91';
-      c.fillRect(6, 1, 4, 4);
-      c.fillRect(7, 0, 2, 1);
       break;
     case 'leatherArmor':
       c.fillStyle = '#8a5a34';
@@ -2531,26 +2362,48 @@ function createPawnTextures(scene: Phaser.Scene): void {
   // The ship that answers the beacon: a stubby lander on its legs, 32 pixels across.
   const ship = scene.textures.createCanvas('ship', TILE * 2, TILE * 2)!;
   const s = ship.getContext();
-  s.fillStyle = 'rgba(0,0,0,0.3)';
-  s.fillRect(4, 27, 24, 4);
-  s.fillStyle = '#4a4e5a';
-  s.fillRect(5, 22, 2, 7);
-  s.fillRect(25, 22, 2, 7);
-  s.fillRect(3, 28, 6, 1);
-  s.fillRect(23, 28, 6, 1);
-  s.fillStyle = '#c8ccd6';
-  s.fillRect(8, 8, 16, 16);
-  s.fillRect(10, 5, 12, 3);
-  s.fillRect(13, 2, 6, 3);
-  s.fillStyle = '#e8ecf2';
-  s.fillRect(9, 9, 6, 13);
-  s.fillStyle = '#7fe0ff';
-  s.fillRect(13, 10, 6, 4);
-  s.fillStyle = '#d94b4b';
-  s.fillRect(8, 18, 16, 2);
-  s.fillStyle = '#5a5e6a';
-  s.fillRect(14, 20, 4, 4);
-  s.fillStyle = '#ffb060';
-  s.fillRect(12, 24, 8, 2);
+  const part = (x: number, y: number, color: string, w: number, h: number) => dot(s, x, y, color, w, h);
+  part(4, 27, 'rgba(0,0,0,0.3)', 24, 4);
+  // Legs and feet.
+  for (const x of [5, 25]) {
+    part(x, 21, '#4a4e5a', 2, 7);
+    part(x, 21, '#6d7280', 1, 7);
+    part(x - 2, 28, '#3a3d47', 6, 1);
+  }
+  // Their struts, in to the hull.
+  part(7, 21, '#4a4e5a', 3, 2);
+  part(22, 21, '#4a4e5a', 3, 2);
+  // The hull, its nose stepped in, lit from the left.
+  for (const [x, y, w, h] of [
+    [13, 1, 6, 2],
+    [11, 3, 10, 2],
+    [9, 5, 14, 3],
+    [8, 8, 16, 14],
+    [10, 22, 12, 2],
+  ]) {
+    part(x, y, '#c8ccd6', w, h);
+    part(x, y, '#f1f4f8', 3, h);
+    part(x + w - 4, y, '#9fa5b3', 4, h);
+    part(x + w - 2, y, '#7c8291', 2, h);
+  }
+  part(13, 1, '#d94b4b', 6, 2);
+  part(13, 1, '#f07a70', 2, 2);
+  part(9, 8, 'rgba(40,44,56,0.25)', 14, 1);
+  // A round window.
+  part(12, 9, '#4a4e5a', 8, 6);
+  part(13, 8, '#4a4e5a', 6, 8);
+  part(13, 10, '#4fb7dc', 6, 4);
+  part(14, 9, '#4fb7dc', 4, 6);
+  part(14, 10, '#c4f3ff', 2, 2);
+  // A red band, and rivets under it.
+  part(8, 17, '#d94b4b', 16, 2);
+  part(8, 17, '#f07a70', 3, 2);
+  part(21, 17, '#9c2f33', 3, 2);
+  for (const x of [10, 14, 17, 21]) {
+    part(x, 20, '#7c8291', 1, 1);
+  }
+  // The engine, still hot.
+  part(12, 24, '#5a5e6a', 8, 2);
+  part(13, 26, '#ffb060', 6, 1);
   ship.refresh();
 }

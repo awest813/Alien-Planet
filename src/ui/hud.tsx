@@ -18,7 +18,7 @@ import type { Stance } from '../sim/types';
 import { STORAGE_GROUPS, StockpilePriority } from '../sim/world';
 import { DRAFT_AGE } from '../sim/lifespans';
 import { MAX_SKILL } from '../sim/skills';
-import { featureDef, itemDef } from '../sim/defs';
+import { featureDef, itemDef, itemId } from '../sim/defs';
 import { Bar, arrowKeys, fields, moodColor, useBodyFlag, useHover, useUi } from './common';
 
 // The always-on game HUD: top bar, colonist bar, inspector, side panel, and architect menu.
@@ -318,7 +318,7 @@ function FoodDays({ days }: { days: number }) {
   const tone = days < 1 ? 'bad' : days < 3 ? 'low' : '';
   return (
     <span className={`res food ${tone}`} title="How long the colony's food would last at the current headcount">
-      <span aria-hidden>🍲</span> <span className="sr-only">Food: </span>
+      <i className="icon" style={itemIconStyle(itemId('meal'))} aria-hidden /> <span className="sr-only">Food: </span>
       <b>{shown}</b> days<span className="wide-only"> of food</span>
     </span>
   );
