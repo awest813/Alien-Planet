@@ -229,7 +229,10 @@ function drawSlit(c: Ctx, sides: number): void {
 // A post, with rails out to each side where the fence goes on (see sidesOf).
 export function drawFence(c: Ctx, sides: number): void {
   const rail = '#94683d';
-  dot(c, 3, 13, 'rgba(14,18,20,0.25)', 10, 2);
+  // (With the fence running on south, there's no foot to shade: it showed as a tick at every post.)
+  if (!(sides & 4)) {
+    dot(c, 3, 13, 'rgba(14,18,20,0.25)', 10, 2);
+  }
   if (sides & 1) {
     dot(c, 6, 0, rail, 1, 7);
     dot(c, 9, 0, '#7a5230', 1, 7);

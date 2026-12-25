@@ -2329,6 +2329,28 @@ function drawItem(c: Ctx, key: string): void {
         c.fillRect(1, 10, 3, 1);
         c.fillRect(12, 10, 3, 1);
         c.fillRect(4, 13, 8, 1);
+        // A toggle front.
+        c.fillStyle = '#5f3c20';
+        c.fillRect(8, 4, 1, 9);
+        c.fillStyle = '#e8dcc0';
+        c.fillRect(7, 6, 1, 1);
+        c.fillRect(7, 9, 1, 1);
+      } else {
+        // An open neck, folds, cuffs and a belt.
+        c.fillStyle = '#2f4a6c';
+        c.fillRect(7, 2, 2, 3);
+        c.fillStyle = '#7f9fc4';
+        c.fillRect(5, 5, 1, 5);
+        c.fillStyle = '#4c6c94';
+        c.fillRect(10, 5, 1, 5);
+        c.fillRect(4, 5, 1, 9);
+        c.fillStyle = '#b9cbe0';
+        c.fillRect(1, 10, 3, 1);
+        c.fillRect(12, 10, 3, 1);
+        c.fillStyle = '#7a5230';
+        c.fillRect(4, 10, 8, 1);
+        c.fillStyle = '#e0b860';
+        c.fillRect(8, 10, 1, 1);
       }
       break;
     }

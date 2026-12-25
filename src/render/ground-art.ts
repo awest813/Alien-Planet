@@ -1,6 +1,8 @@
 import Phaser from 'phaser';
 import { TERRAIN } from '../sim/defs';
 import { hash2 } from '../sim/rng';
+import type { Simulation } from '../sim/simulation';
+import { snowOnGround } from '../sim/weather';
 import { E, FRINGE_SHAPES, N, NE, NW, S, SE, SW, W, fringeIndex } from './autotile';
 import { Ctx, dot, hexRgb, tileNoise } from './pixels';
 import { TERRAIN_LANDS, TERRAIN_LOOKS, TERRAIN_VARIANTS, TILE } from './tileset-layout';
@@ -65,6 +67,19 @@ const isWaterKey = (key: string) => key === 'deepWater' || key === 'shallowWater
 function tonesOf(key: string, season: number, land: Land): Tones {
   return key === 'grass' ? GRASS[land][season] : (season === 3 && SNOWED[key]) || GROUND[key];
 }
+
+const SEASON_INDEX: Record<string, number> = { Spring: 0, Summer: 1, Autumn: 2, Winter: 3 };
+// The season plants are in: the calendar's.
+export const plantSeason = (sim: Simulation): number => SEASON_INDEX[sim.season] ?? 1;
+// The ground's look: snow while snow lies on it (it settles while snow falls and melts above freezing), and
+// otherwise the season's, a bare winter like late autumn. (It was white all winter, rain at 4°C and all.)
+export function groundSeason(sim: Simulation): number {
+  const season = plantSeason(sim);
+  return snowOnGround(sim) ? 3 : season === 3 ? 2 : season;
+}
+
+// One colour for a kind of ground as it's drawn in a season and land, for the minimap.
+export const groundColor = (key: string, season: number, land: Land): string => tonesOf(key, season, land)[2];
 
 // Which of its four tones a kind of ground is at a pixel: mostly the middle two, in short strokes along the ground,
 // with a few soft blotches. The blotches keep in from the tile's edge, so tiles meet without a seam, and nothing is

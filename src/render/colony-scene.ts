@@ -2,7 +2,7 @@ import Phaser from 'phaser';
 import { TOOLS, Tool, controller } from '../game/controller';
 import { NONE, featureDef, featureId, itemDef, itemId, terrainId, weaponDef } from '../sim/defs';
 import { wheelPixels, wheelZoom } from '../game/device';
-import { snowOnGround, windFrom, windStrength } from '../sim/weather';
+import { windFrom, windStrength } from '../sim/weather';
 import { fbm, hash2 } from '../sim/rng';
 import { beaconTile, transmitting } from '../sim/beacon';
 import { EXCELLENT, MASTERWORK } from '../sim/art';
@@ -22,7 +22,7 @@ import {
 } from './textures';
 import { massIndex, neighbourMask, sidesOf, N, NW, W, NEIGHBOURS } from './autotile';
 import { ANIMAL_SCALE, animalTexture, collarTexture, headTexture } from './figure-art';
-import { Fringe, GROUND_KEY, GROUND_PAD, GroundAtlas, terrainRank } from './ground-art';
+import { Fringe, GROUND_KEY, GROUND_PAD, GroundAtlas, groundSeason, plantSeason, terrainRank } from './ground-art';
 import { treeKind } from './plant-art';
 import { DOOR_KEYS, WALL_KEYS } from './structure-art';
 import { TERRAIN_LANDS, TERRAIN_LOOKS, TERRAIN_VARIANTS } from './tileset-layout';
@@ -154,7 +154,6 @@ const terrainVariant = (x: number, y: number) => {
 const POOR_ART = 4;
 // How long an arrow is in the air, in ticks.
 const SHOT_FLIGHT = 6;
-const SEASON_INDEX: Record<string, number> = { Spring: 0, Summer: 1, Autumn: 2, Winter: 3 };
 
 // Zooms here are as the player sees them, in the page's pixels: on a sharp screen the canvas has more pixels
 // than that (index.ts), and the camera's own zoom is this many times bigger (see `px`).
@@ -682,8 +681,8 @@ export class ColonyScene extends Phaser.Scene {
     this.ship = undefined;
     // A new or loaded map can share the old one's version numbers: work the lights out afresh.
     this.glowVersion = -1;
-    this.terrainSeason = this.groundSeason();
-    this.plantSeason = SEASON_INDEX[controller.sim.season] ?? 1;
+    this.terrainSeason = groundSeason(controller.sim);
+    this.plantSeason = plantSeason(controller.sim);
     // A drag or pan begun on the old map mustn't carry its tile indexes onto the new one.
     this.drag = null;
     this.pan = null;
@@ -922,18 +921,11 @@ export class ColonyScene extends Phaser.Scene {
     }
   }
 
-  // The ground's look: snow while snow lies on it (it settles while snow falls and melts above freezing), and
-  // otherwise the season's, a bare winter like late autumn. (It was white all winter, rain at 4°C and all.)
-  private groundSeason(): number {
-    const season = SEASON_INDEX[controller.sim.season] ?? 1;
-    return snowOnGround(controller.sim) ? 3 : season === 3 ? 2 : season;
-  }
-
   // The ground changes with the seasons and the snow: green in spring and summer, golden in autumn and a bare
   // winter, white under snow. Plants are tinted for the season.
   private syncSeason(world: World): void {
-    const season = this.groundSeason();
-    const plants = SEASON_INDEX[controller.sim.season] ?? 1;
+    const season = groundSeason(controller.sim);
+    const plants = plantSeason(controller.sim);
     if (season === this.terrainSeason && plants === this.plantSeason) {
       return;
     }
